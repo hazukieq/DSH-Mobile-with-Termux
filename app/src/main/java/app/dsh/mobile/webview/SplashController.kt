@@ -123,9 +123,6 @@ class SplashController(
         }
     }
 
-    /** 遮罩是否还在（供调用方决定要不要重复设文案）。 */
-    fun isShowing(): Boolean = splash != null
-
     /**
      * 只取消兜底看门狗（Activity 销毁时调用）。
      *

@@ -14,21 +14,13 @@
     <string name="status_healthy">Engine bereit · http://127.0.0.1:3080</string>
     <string name="status_safe_mode">Sicherheitsmodus: Plugin-Konfigurationen quarantänisiert, die Engine läuft mit leerer Konfiguration (Workspaces und Sitzungen unberührt)</string>
     <string name="status_backoff">Prozess wurde unerwartet beendet, Neustart in %1$d s (Versuch %2$d)</string>
-    <string name="status_backoff_hint">Engine beendet: %1$s · Neustart in %2$d s (Versuch #%3$d)</string>
     <string name="status_failed">Start fehlgeschlagen: %1$s</string>
     <string name="btn_restart">Neustart</string>
     <string name="btn_start_engine">Engine starten</string>
     <string name="btn_hide">Ausblenden</string>
     <string name="btn_back">← Startseite</string>
     <string name="status_preview">Vorschau · 127.0.0.1:%1$d</string>
-    <string name="menu_title">Einstellungen</string>
-    <string name="menu_landscape">Bildschirmausrichtung</string>
-    <string name="menu_hide_toolbar">Symbolleiste ausblenden</string>
-    <string name="menu_scale">Seitenzoom</string>
     <string name="scale_title">Seitenzoom</string>
-    <string name="menu_priv">Berechtigungsmodus</string>
-    <string name="menu_priv_title">Berechtigungsmodus</string>
-    <string name="menu_accessibility">Bildschirmtippen (Bedienungshilfen)</string>
     <string name="priv_normal">Normal</string>
     <string name="priv_shizuku">Shizuku</string>
     <string name="priv_root">Root</string>
@@ -54,7 +46,6 @@
     <string name="ob_priv_shizuku_desc">Die KI kann Befehle als adb ausführen (Prozesse wachhalten/beenden); die Engine selbst bleibt in der Sandbox</string>
     <string name="ob_priv_root">Root</string>
     <string name="ob_priv_root_desc">Die gesamte Engine startet als Root mit vollem Gerätezugriff (hohes Risiko)</string>
-    <string name="ob_cap_root_checking">Wird geprüft …</string>
     <string name="ob_cap_root_present">✔ Root (su) erkannt</string>
     <string name="ob_cap_root_absent">⚠ Root (su) nicht erkannt — der Root-Modus kann die Engine nicht erhöhen</string>
     <string name="ob_priv_root_gray_hint">Kein su gefunden, Root-Modus nicht verfügbar</string>
@@ -107,62 +98,12 @@
     <string name="setting_about_sub">DSH Mobile · Version %1$s</string>
 
     <!-- Erweiterungs-Center (v1.2.0): rot = nicht heruntergeladen, gelb = heruntergeladen aber inaktiv, grün = aktiviert -->
-    <string name="settings_section_ext">Erweiterungen</string>
+    <string name="settings_section_tools">Werkzeuge</string>
     <!-- v1.2.113：Community-Plugins-Center -->
-    <string name="setting_ext">Erweiterungs-Center</string>
-    <string name="setting_ext_sub">Python, Git, JDK und weitere Umgebungen herunterladen — aktivierte fließen in die Engine ein</string>
-    <string name="setting_ext_active_count">%1$d aktiviert</string>
-    <string name="ext_title">Erweiterungs-Center</string>
-    <string name="ext_subtitle">%1$s-Gerät · %2$d von %3$d aktiviert</string>
-    <string name="ext_state_none">Nicht heruntergeladen</string>
-    <string name="ext_state_downloaded">Heruntergeladen · nicht aktiviert</string>
-    <string name="ext_state_activated">Aktiviert</string>
-    <string name="ext_action_download">Herunterladen</string>
-    <string name="ext_action_activate">Aktivieren</string>
-    <string name="ext_action_deactivate">Deaktivieren</string>
-    <string name="ext_activate_toast">Aktiviert · zum Anwenden Engine neu starten</string>
-    <string name="ext_deactivate_toast">Deaktiviert · zum Anwenden Engine neu starten</string>
-    <string name="ext_download_failed">Download fehlgeschlagen: %1$s</string>
-    <string name="ext_download_start">%1$s wird heruntergeladen …</string>
-    <string name="ext_uninstall_title">Erweiterung deinstallieren</string>
-    <string name="ext_uninstall_msg">%1$s und alle seine Statusmarker entfernen? Wenn die Engine diese Umgebung gerade nutzt, startet sie automatisch neu.</string>
-    <string name="ext_dialog_uninstall">Deinstallieren</string>
-    <string name="ext_reinstall_title">Erweiterung neu installieren</string>
-    <string name="ext_reinstall_msg">%1$s (%2$s) erneut herunterladen und überschreiben.\n\nNutzen Sie dies, wenn die Nutzlast fehlt oder die Installation unvollständig ist: Der Download wird wiederholt, vorhandene Inhalte werden geleert und neu aufgebaut.</string>
-    <string name="ext_dialog_reinstall">Neu installieren</string>
-    <string name="ext_reinstall_start">%1$s wird neu installiert …</string>
-    <string name="ext_more_cd">Weitere Aktionen</string>
-    <string name="ext_tool_check">Alles prüfen</string>
-    <string name="ext_tool_install_all">Alle installieren</string>
-    <string name="ext_tool_repair">Reparieren</string>
-    <string name="ext_check_title">Gesundheitsprüfung der Erweiterungen</string>
-    <string name="ext_check_all_ok">%1$d Erweiterung(en) installiert, alle gesund ✓</string>
-    <string name="ext_check_summary">%1$d installiert: %2$d gesund, %3$d defekt
-
-%4$s</string>
-    <string name="ext_check_none">Noch keine Erweiterungen installiert</string>
-    <string name="ext_install_all_title">Alle Erweiterungen installieren</string>
-    <string name="ext_install_all_msg">Lädt und installiert %1$d noch nicht installierte Erweiterung(en) (einschließlich ihrer Abhängigkeits-Closures; Gesamtgröße je Erweiterung unterschiedlich).
-
-Installation läuft im Hintergrund — Sie können diese Seite verlassen. Neue Erweiterungen stehen PATH nach einem Engine-Neustart zur Verfügung.</string>
-    <string name="ext_install_all_go">Installation starten</string>
-    <string name="ext_install_all_none">Nichts zu installieren — alles ist bereits installiert</string>
-    <string name="ext_install_all_started">%1$d Erweiterung(en) eingereiht; Download läuft im Hintergrund</string>
-    <string name="ext_repair_title">Defekte Erweiterungen reparieren</string>
-    <string name="ext_repair_msg">%1$d defekte Erweiterung(en) gefunden:
-
-%2$s
-
-Sie werden erneut heruntergeladen und installiert (mit Abhängigkeits-Closures). Falls ein Fehler wegen Berechtigungsrest auftritt, su einmal erlauben und erneut versuchen.</string>
-    <string name="ext_repair_go">Reparieren</string>
-    <string name="ext_repair_none">Keine defekten Erweiterungen gefunden ✓</string>
-    <string name="ext_repair_started">Reparatur für %1$d Erweiterung(en) eingereiht</string>
-    <string name="ext_checking">Wird geprüft …</string>
     <string name="engine_restarting">Engine wird neu gestartet …</string>
 
     <!-- Berechtigungsmodus-Dialog: Suffix und ausgegrahter Hinweis für nicht verfügbare Einträge -->
     <string name="priv_pick_title">Berechtigungsmodus</string>
-    <string name="priv_gray_hint">Gerade nicht verfügbar (Fähigkeit nicht bereit)</string>
 
     <!-- Über -->
     <string name="about_title">Über</string>
@@ -170,7 +111,6 @@ Sie werden erneut heruntergeladen und installiert (mit Abhängigkeits-Closures).
     <string name="about_version">Version %1$s</string>
     <string name="about_intro">DSH Mobile ist eine Android-Hülle für DeepSeek Harness (DSH): die vollständige Agent-Engine läuft in einem unveränderten Termux-Prefix, inklusive Terminal, Dateiwerkzeugen und Bedienungshilfen. Kein Server nötig, Sitzungen und Zugangsdaten bleiben auf dem Gerät.</string>
     <string name="about_based">Engine %1$s · Upstream DeepSeek Harness (dsh) · MIT</string>
-    <string name="about_author">Originalautor Soodok · gepflegt von hazukieq</string>
     <string name="about_open_source">Quellcode</string>
     <string name="about_repo">github.com/hazukieq/DSH-Mobile-with-Termux</string>
     <string name="about_copied">Repo-URL kopiert</string>
@@ -182,12 +122,6 @@ Sie werden erneut heruntergeladen und installiert (mit Abhängigkeits-Closures).
     <string name="about_update_failed">Prüfung fehlgeschlagen: %1$s</string>
     <string name="about_privacy_note">Datenschutz: Engine, Sitzungen, Zugangsdaten und Chats bleiben auf dem Gerät. Netzwerk wird nur bei Websuche oder einem konfigurierten Cloud-Modell genutzt. Keine Telemetrie, keine Analyse, kein Tracking.</string>
     <string name="setting_access_open_failed">Bedienungshilfen-Einstellungen konnten nicht geöffnet werden</string>
-    <string name="ext_repo_line">Termux-Repo · %1$s</string>
-    <string name="ext_state_installing">Wird installiert …</string>
-    <string name="ext_state_pending_restart">Aktiviert · zum Anwenden Engine neu starten</string>
-    <string name="ext_downloading_pct">%1$s · %2$d%% heruntergeladen</string>
-    <string name="ext_download_done">%1$s heruntergeladen — unten aktivieren</string>
-    <string name="ext_unknown_error">Unbekannter Fehler</string>
     <string name="app_language">App-Sprache</string>
     <string name="webview_gate_title">WebView benötigt ein Update</string>
     <string name="webview_gate_body">Die Browser-Engine auf diesem Gerät (Chrome %1$s) ist zu alt für diese Anwendung: die KI-Oberfläche benötigt Chrome %2$d+ und kann auf Syntaxebene nicht gepolyfillt werden. Die Seite würde leer rendern.
@@ -197,22 +131,16 @@ Aktualisieren Sie das Android System WebView in Ihrem App-Store und öffnen Sie 
 Sie können auch ohne Update fortfahren, die Oberfläche wird dann aber nicht angezeigt.</string>
     <string name="webview_gate_update">So aktualisieren Sie</string>
     <string name="webview_gate_continue">Trotzdem fortfahren</string>
-    <string name="ticker_working">In Arbeit …</string>
     <string name="app_language_sub">Anzeigesprache der App-Oberfläche (das WebUI folgt dem System)</string>
     <string name="app_language_sub_current">Anzeigesprache · aktuell: %1$s</string>
     <string name="lang_zh">Chinesisch</string>
     <string name="lang_en">Englisch</string>
     <string name="lang_de">Deutsch</string>
-    <string name="lang_changed">Sprache geändert</string>
     <string name="ob_lang_label">Sprache</string>
     <string name="setting_storage">Zugriff auf alle Dateien</string>
     <string name="setting_storage_sub">Erlaubt der KI, Dateien im gemeinsamen Speicher (Download / Dokumente) zu erstellen und zu lesen/schreiben</string>
     <string name="storage_granted">Autorisiert</string>
     <string name="storage_denied">Nicht autorisiert · zum Aktivieren tippen</string>
-    <string name="setting_tts">Text-zu-Sprache (TTS)</string>
-    <string name="setting_tts_sub">Das say des Agenten liest über die System-TTS vor · tippen Sie auf Test, um die Engine zu hören</string>
-    <string name="tts_missing">Keine TTS-Engine auf dem Gerät</string>
-    <string name="tts_engines">Engines ×%1$d</string>
     <string name="setting_notif">Benachrichtigungen</string>
     <string name="setting_notif_sub">Push bei Aufgabenabschluss (Android 13+)</string>
     <string name="notif_granted">Autorisiert</string>
@@ -221,14 +149,10 @@ Sie können auch ohne Update fortfahren, die Oberfläche wird dann aber nicht an
     <!-- Generische Ein-/Aus-Werte für Einstellungszeilen -->
     <string name="state_on">Ein</string>
     <string name="state_off">Aus</string>
-    <!-- Text, der der System-TTS-Engine übergeben wird, wenn der TTS-Eintrag getippt wird -->
-    <string name="tts_test_text">Text-zu-Sprache-Test</string>
     <string name="access_enabled_toast">Bildschirmtippen (Bedienungshilfen): Ein</string>
     <string name="error_restart_failed_streak">Start %1$d mal in Folge fehlgeschlagen — automatische Neustarts gestoppt</string>
     <string name="error_root_no_su">Der Root-Modus ist ausgewählt, aber es wurde keine nutzbare su-Binärdatei gefunden (das Gerät ist möglicherweise nicht gerootet)</string>
     <string name="error_shizuku_binder">Shizuku-Binder nicht verfügbar (Server läuft nicht oder nicht autorisiert)</string>
-    <string name="error_runtime_no_source">Weder assets/runtime.zip noch eine Download-URL ist konfiguriert</string>
-    <string name="error_runtime_no_space">Nicht genügend freier Speicher für die Runtime: etwa %1$s MB benötigt, nur %2$s MB verfügbar. Speicher freigeben und erneut versuchen.</string>
     <!-- v1.2.104：Fähigkeits-Bridge bindet fehlschlägt, aktiv informieren (vorher still, Fehldiagnose "Bedienungshilfen nicht aktiv") -->
     <string name="bridge_down_title">Fähigkeits-Bridge konnte nicht starten</string>
     <string name="bridge_down_body">Port %1$d ist bereits belegt (Inhaber: %2$s). Benachrichtigung / Bildschirmsteuerung bleiben bis zum Neustart der App nicht verfügbar.</string>
@@ -239,62 +163,21 @@ Sie können auch ohne Update fortfahren, die Oberfläche wird dann aber nicht an
     <string name="notif_turn_done_title">Unterhaltung beendet</string>
     <string name="notif_turn_done_body">Die KI hat ihre Antwort beendet (Sitzung %1$s …)</string>
     <string name="overlay_idle">Untätig</string>
-    <string name="overlay_working">In Arbeit · %1$s</string>
-    <string name="overlay_turn_done">Unterhaltung beendet</string>
-    <string name="overlay_speak_now">Jetzt sprechen</string>
-        <string name="tts_voice_xiaoxiao">Xiaoxiao · weiblich (empfohlen)</string>
-    <string name="tts_voice_yunxi">Yunxi · männlich</string>
-    <string name="tts_voice_xiaoyi">Xiaoyi · weiblich</string>
-    <string name="tts_voice_yunjian">Yunjian · männlich (ruhig)</string>
 
     <!-- Hauptkarte: unserer Erkennungsdienst -->
 
     <!-- Schritt-für-Schritt-Anleitung: vier Schritte -->
-
-
-
-
-    
-    <string name="tts_voice_xiaobei">Xiaobei · nordöstlicher Akzent</string>
-    <string name="tts_voice_xiaoni">Xiaoni · Shaanxi-Akzent</string>
-    <string name="cloud_tts_title">Cloud-Text-zu-Sprache</string>
-    <string name="cloud_tts_desc">Neural Voices von Ihrem eigenen TTS-Server (edge-tts). Fällt bei Nichterreichbarkeit auf die System-Engine zurück.</string>
-    <string name="cloud_tts_endpoint">Dienst-URL</string>
-    <string name="cloud_tts_endpoint_hint">http://ihr-host/tts</string>
-    <string name="cloud_tts_hint">Leer lassen, um weiterhin die System-TTS-Engine zu nutzen</string>
-    <string name="cloud_tts_token">Zugangs-Token</string>
-    <string name="cloud_tts_voice">Stimme</string>
-    <string name="cloud_tts_rate">Geschwindigkeit</string>
-    <string name="cloud_tts_clear">Löschen</string>
-    <string name="cloud_tts_test">Test</string>
-    <string name="cloud_tts_cleared">Cloud-TTS-Konfiguration und Cache geleert</string>
-    <string name="cloud_tts_need_endpoint">Zuerst die Dienst-URL eingeben</string>
-    <string name="setting_cloud_tts">Cloud-Text-zu-Sprache</string>
-    <string name="setting_cloud_tts_sub">Neural Voices, fällt auf das System zurück</string>
-    <string name="overlay_tts_done">Unterhaltung beendet</string>
     <string name="a11y_action_tap">Tippen</string>
     <string name="a11y_action_input">Eingabe</string>
     <string name="a11y_action_swipe">Wischen</string>
     <string name="a11y_action_key">Navigation</string>
     <string name="a11y_action_screen">Bildschirm lesen</string>
-    <string name="error_engine_start">Engine-Start fehlgeschlagen: %1$s</string>
 
     <string name="overlay_a11y_open">Öffne %1$s</string>
-
-    <!-- v1.3.0: LAN WebUI -->
-    <string name="setting_lan_web">LAN-WebUI-Zugriff</string>
-    <string name="setting_lan_web_sub">Ermöglicht Browsern im selben Netzwerk den Zugriff auf die WebUI dieses Telefons (Port 3090).</string>
-    <string name="lan_web_consent">Beim Aktivieren wird ein zufälliger 6-stelliger Code erzeugt (in die Zwischenablage kopiert und nur einmal angezeigt). Jeder im selben Netzwerk kann mit diesem Code die WebUI öffnen und den Agenten steuern. Nur in vertrauenswürdigen Netzwerken aktivieren.</string>
-    <string name="lan_dialog_title">LAN-WebUI ist aktiv</string>
-    <string name="lan_dialog_code_label">Zugriffscode (antippen zum Kopieren)</string>
-    <string name="lan_dialog_hint">Öffne die Adresse in einem Browser am Computer und gib den Code ein. Der Code wird nur einmal angezeigt.</string>
-    <string name="lan_dialog_copied_code">Code %1$s kopiert</string>
-    <string name="lan_dialog_copied_host">Adresse kopiert</string>
 
     <!-- v1.3.0: Benachrichtigungen -->
     <string name="notif_a11y_active_title">DSH bedient das Gerät</string>
     <string name="notif_a11y_active_text">Schritt %1$d · %2$s</string>
-    <string name="notif_a11y_open_app">App öffnen</string>
     <string name="notif_a11y_op_tap">tippen</string>
     <string name="notif_a11y_op_swipe">wischen</string>
     <string name="notif_a11y_op_scroll">scrollen</string>
@@ -303,16 +186,8 @@ Sie können auch ohne Update fortfahren, die Oberfläche wird dann aber nicht an
     <string name="notif_a11y_op_launch">App öffnen</string>
     <string name="notif_a11y_op_loop">Sequenz ausführen</string>
     <string name="notif_a11y_op_other">bedienen</string>
-    <string name="notif_lan_title">LAN-WebUI ist aktiv</string>
-    <string name="notif_lan_text">%1$s · zum Beenden „Stoppen" tippen</string>
-    <string name="notif_lan_action_off">Stoppen</string>
-    <string name="notif_lan_channel">LAN-WebUI</string>
 
     <!-- v1.3.0: Plugin-Verwaltung -->
-    <string name="code_toast_fallback">Code %1$s kopiert</string>
-    <string name="code_copied_hint">Code kopiert</string>
-    <string name="code_copy">Kopieren</string>
-    <string name="code_copied_toast">%1$s kopiert</string>
     <string name="splash_preparing">Laufzeit wird vorbereitet…</string>
     <string name="splash_starting">Engine wird gestartet…</string>
     <string name="splash_loading">Oberfläche wird geladen…</string>
@@ -343,32 +218,6 @@ Sie können auch ohne Update fortfahren, die Oberfläche wird dann aber nicht an
 
     <!-- Runtime-Hot-Update (2026-10-18): der Agent tauscht die Runtime per dsh-update-Gate; -->
     <!-- diese Zeile zeigt nur den Status an. -->
-    <string name="setting_runtime_update">Runtime-Aktualisierung</string>
-    <string name="setting_runtime_update_sub">Agent-Runtime im laufenden Betrieb tauschen, ohne Neuinstallation</string>
-    <string name="setting_runtime_ver_staged">%1$s · bereit: %2$s</string>
-    <string name="setting_runtime_ver_rollback">%1$s · Rollback möglich</string>
-    <string name="setting_runtime_dialog_title">Runtime-Aktualisierung</string>
-    <string name="setting_runtime_dialog_body">Installiert: %1$s
-dsh: %2$s
-Quelle: %3$s
-Bereit: %4$s
-Rollback: %5$s
-Engine: %6$s</string>
-    <string name="setting_runtime_none">keine</string>
-    <string name="setting_runtime_apply">Jetzt anwenden</string>
-    <string name="setting_runtime_rollback_action">Zurückrollen</string>
-    <string name="setting_runtime_started">Runtime-Aktualisierung gestartet; die Engine wird neu gestartet</string>
-    <string name="setting_runtime_rollback_started">Rollback gestartet; die Engine wird neu gestartet</string>
-    <string name="setting_runtime_busy">Runtime beschäftigt: %1$s</string>
-    <string name="setting_runtime_source_assets">werkseitig</string>
-    <string name="setting_runtime_source_external">Hot-Update</string>
-    <string name="setting_runtime_check_update">dsh-Update prüfen</string>
-    <string name="setting_runtime_check_title">dsh-Version</string>
-    <string name="setting_runtime_check_body">Installiertes dsh: %1$s\nnpm aktuell: %2$s\nRuntime-Feed: %3$s\nABI: %4$s</string>
-    <string name="setting_runtime_checking">dsh-Versionen werden geprüft…</string>
-    <string name="setting_runtime_check_failed">Prüfung fehlgeschlagen: %1$s</string>
-    <string name="setting_runtime_pull">Laden und anwenden</string>
-    <string name="setting_runtime_pulling">dsh-Runtime wird geladen…</string>
     <string name="setting_user_prompt">Eigene Anweisungen</string>
     <string name="setting_user_prompt_sub">Eigene dauerhafte Anweisungen über den eingebauten Umgebungsleitfaden hinaus</string>
     <string name="user_prompt_intro">Diese Anweisungen werden nach dem vom App verwalteten Umgebungsleitfaden angehängt und gelten für jede neue Sitzung. Der App überschreibt deinen Text nie, Aktualisierungen behalten ihn bei. Du kannst die KI auch bitten, hier etwas einzutragen.</string>
@@ -376,7 +225,6 @@ Engine: %6$s</string>
     <string name="user_prompt_save">Speichern</string>
     <string name="user_prompt_saved">Gespeichert; gilt in neuen Sitzungen</string>
     <string name="user_prompt_path">Gespeichert im Nutzerabschnitt von AGENTS.md (app-verwaltet, dein Text wird nie überschrieben)</string>
-    <string name="error_runtime_arch_mismatch">Dieses Paket enthält eine Laufzeit für eine andere CPU-Architektur und kann auf diesem Gerät nicht laufen. Bitte installiere das richtige APK (arm64-v8a für Smartphones).</string>
     <string name="status_plugin_recovered">Wiederhergestellt: defektes Plugin %1$s deaktiviert · Engine bereit</string>
     <string name="terminal_exit_confirm_title">Terminal beendet</string>
     <string name="terminal_exit_confirm_message">Keine weiteren Terminal-Tabs. App beenden?</string>
@@ -411,9 +259,7 @@ Engine: %6$s</string>
     <string name="progress_granted">Erteilt</string>
     <string name="progress_not_granted">Nicht erteilt</string>
     <string name="progress_preview_text">Beispiel: Dateien lesen, Befehl ausführen…</string>
-    <string name="progress_enabled_hint">Zeigt nach dem Verlassen der App weiterhin den aktuellen Gedankengang/Schritt.</string>
     <string name="progress_keepalive">Hintergrund-Stabilität</string>
-    <string name="progress_keepalive_hint">Batterieoptimierung ignorieren, damit das System den Motor im Hintergrund seltener beendet.</string>
     <string name="progress_keepalive_on">Erlaubt</string>
     <string name="progress_keepalive_off">Nicht erlaubt</string>
     <string name="progress_vendor_hint">Hersteller-Hintergrundlimits</string>

@@ -313,7 +313,7 @@ object TerminalSessions {
             "TERM=xterm-256color",
             "COLORTERM=truecolor",
             "LANG=en_US.UTF-8",
-            // Android 标准环境（init 对普通进程的设定）；aapt/apksigner 依赖 ANDROID_DATA
+            // Android 标准环境（init 对普通进程的设定）：部分 Termux 二进制依赖 ANDROID_DATA
             "ANDROID_DATA=/data",
             "ANDROID_ROOT=/system",
             "ANDROID_STORAGE=/storage",

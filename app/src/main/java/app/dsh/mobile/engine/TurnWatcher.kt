@@ -85,12 +85,6 @@ object TurnWatcher {
         thread = null
     }
 
-    /** 重置基线（引擎重启后调用：把现有文件偏移当基线，不误报历史对话） */
-    fun resetBaseline() {
-        synchronized(offsets) { offsets.clear() }
-        primed = false
-    }
-
     private fun scan(ctx: Context, onTurnEnd: (String) -> Unit) {
         val root = File(EngineConfig.dshHome(ctx), "sessions")
         if (!root.isDirectory) return
@@ -99,7 +93,7 @@ object TurnWatcher {
         val logs = root.walkTopDown()
             .maxDepth(4)
             .filter {
-            // 与 SessionTail 同步放宽（.json.zstd 也收）
+            // 同时接受 .jsonl.zstd 和 .json.zstd 会话文件。
             it.isFile && (it.name.endsWith(".jsonl") || it.name.endsWith(".jsonl.zstd") ||
                 it.name.endsWith(".json.zstd"))
         }

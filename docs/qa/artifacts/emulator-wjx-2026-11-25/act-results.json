@@ -1,0 +1,1520 @@
+{
+  "device": "emulator-5554",
+  "shellUid": 2000,
+  "cases": [
+    {
+      "name": "four sequential taps survive DOM replacement 1",
+      "passed": true,
+      "receipt": {
+        "ok": true,
+        "steps": [
+          {
+            "gestureCompletion": "completed",
+            "index": 0,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 690
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 690
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 31,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 31,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 391
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 1,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 921
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 921
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 84
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 2,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 1151
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 1151
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 156
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 3,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 1382
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 1382
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 86
+          }
+        ],
+        "elapsedMs": 717,
+        "onFail": "stop"
+      },
+      "dom": {
+        "mask": 15,
+        "clicks": 4,
+        "redraws": 5,
+        "downs": 3,
+        "ups": 4,
+        "cancels": 0,
+        "width": 412,
+        "height": 842,
+        "scrollY": 0,
+        "checked": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "rects": [
+          {
+            "id": "probe",
+            "x": 206.09524536132812,
+            "y": 121.42857360839844
+          },
+          {
+            "id": "0",
+            "x": 56,
+            "y": 214.42857360839844
+          },
+          {
+            "id": "1",
+            "x": 56,
+            "y": 302.4285888671875
+          },
+          {
+            "id": "2",
+            "x": 56,
+            "y": 390.4285888671875
+          },
+          {
+            "id": "3",
+            "x": 56,
+            "y": 478.4285888671875
+          }
+        ],
+        "originX": 0,
+        "originY": 128,
+        "viewWidth": 1080,
+        "appUid": 10195
+      }
+    },
+    {
+      "name": "four sequential taps survive DOM replacement 2",
+      "passed": true,
+      "receipt": {
+        "ok": true,
+        "steps": [
+          {
+            "gestureCompletion": "completed",
+            "index": 0,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 690
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 690
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 87
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 1,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 921
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 921
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 81
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 2,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 1151
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 1151
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 83
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 3,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 1382
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 1382
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 87
+          }
+        ],
+        "elapsedMs": 338,
+        "onFail": "stop"
+      },
+      "dom": {
+        "mask": 15,
+        "clicks": 4,
+        "redraws": 5,
+        "downs": 4,
+        "ups": 4,
+        "cancels": 0,
+        "width": 412,
+        "height": 842,
+        "scrollY": 0,
+        "checked": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "rects": [
+          {
+            "id": "probe",
+            "x": 206.09524536132812,
+            "y": 121.42857360839844
+          },
+          {
+            "id": "0",
+            "x": 56,
+            "y": 214.42857360839844
+          },
+          {
+            "id": "1",
+            "x": 56,
+            "y": 302.4285888671875
+          },
+          {
+            "id": "2",
+            "x": 56,
+            "y": 390.4285888671875
+          },
+          {
+            "id": "3",
+            "x": 56,
+            "y": 478.4285888671875
+          }
+        ],
+        "originX": 0,
+        "originY": 128,
+        "viewWidth": 1080,
+        "appUid": 10195
+      }
+    },
+    {
+      "name": "four sequential taps survive DOM replacement 3",
+      "passed": true,
+      "receipt": {
+        "ok": true,
+        "steps": [
+          {
+            "gestureCompletion": "completed",
+            "index": 0,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 690
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 690
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 76
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 1,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 921
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 921
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 82
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 2,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 1151
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 1151
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 79
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 3,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 1382
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 1382
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 66
+          }
+        ],
+        "elapsedMs": 303,
+        "onFail": "stop"
+      },
+      "dom": {
+        "mask": 15,
+        "clicks": 4,
+        "redraws": 5,
+        "downs": 4,
+        "ups": 4,
+        "cancels": 0,
+        "width": 412,
+        "height": 842,
+        "scrollY": 0,
+        "checked": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "rects": [
+          {
+            "id": "probe",
+            "x": 206.09524536132812,
+            "y": 121.42857360839844
+          },
+          {
+            "id": "0",
+            "x": 56,
+            "y": 214.42857360839844
+          },
+          {
+            "id": "1",
+            "x": 56,
+            "y": 302.4285888671875
+          },
+          {
+            "id": "2",
+            "x": 56,
+            "y": 390.4285888671875
+          },
+          {
+            "id": "3",
+            "x": 56,
+            "y": 478.4285888671875
+          }
+        ],
+        "originX": 0,
+        "originY": 128,
+        "viewWidth": 1080,
+        "appUid": 10195
+      }
+    },
+    {
+      "name": "four sequential taps survive DOM replacement 4",
+      "passed": true,
+      "receipt": {
+        "ok": true,
+        "steps": [
+          {
+            "gestureCompletion": "completed",
+            "index": 0,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 690
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 690
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 126
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 1,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 921
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 921
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 200
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 2,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 1151
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 1151
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 69
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 3,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 1382
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 1382
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 65
+          }
+        ],
+        "elapsedMs": 460,
+        "onFail": "stop"
+      },
+      "dom": {
+        "mask": 15,
+        "clicks": 4,
+        "redraws": 5,
+        "downs": 4,
+        "ups": 4,
+        "cancels": 0,
+        "width": 412,
+        "height": 842,
+        "scrollY": 0,
+        "checked": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "rects": [
+          {
+            "id": "probe",
+            "x": 206.09524536132812,
+            "y": 121.42857360839844
+          },
+          {
+            "id": "0",
+            "x": 56,
+            "y": 214.42857360839844
+          },
+          {
+            "id": "1",
+            "x": 56,
+            "y": 302.4285888671875
+          },
+          {
+            "id": "2",
+            "x": 56,
+            "y": 390.4285888671875
+          },
+          {
+            "id": "3",
+            "x": 56,
+            "y": 478.4285888671875
+          }
+        ],
+        "originX": 0,
+        "originY": 128,
+        "viewWidth": 1080,
+        "appUid": 10195
+      }
+    },
+    {
+      "name": "four sequential taps survive DOM replacement 5",
+      "passed": true,
+      "receipt": {
+        "ok": true,
+        "steps": [
+          {
+            "gestureCompletion": "completed",
+            "index": 0,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 690
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 690
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 77
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 1,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 921
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 921
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 67
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 2,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 1151
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 1151
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 64
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 3,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 1382
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 1382
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 70
+          }
+        ],
+        "elapsedMs": 278,
+        "onFail": "stop"
+      },
+      "dom": {
+        "mask": 15,
+        "clicks": 4,
+        "redraws": 5,
+        "downs": 4,
+        "ups": 4,
+        "cancels": 0,
+        "width": 412,
+        "height": 842,
+        "scrollY": 0,
+        "checked": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "rects": [
+          {
+            "id": "probe",
+            "x": 206.09524536132812,
+            "y": 121.42857360839844
+          },
+          {
+            "id": "0",
+            "x": 56,
+            "y": 214.42857360839844
+          },
+          {
+            "id": "1",
+            "x": 56,
+            "y": 302.4285888671875
+          },
+          {
+            "id": "2",
+            "x": 56,
+            "y": 390.4285888671875
+          },
+          {
+            "id": "3",
+            "x": 56,
+            "y": 478.4285888671875
+          }
+        ],
+        "originX": 0,
+        "originY": 128,
+        "viewWidth": 1080,
+        "appUid": 10195
+      }
+    },
+    {
+      "name": "explicit expectation succeeds after gesture completion",
+      "passed": true,
+      "receipt": {
+        "ok": true,
+        "steps": [
+          {
+            "gestureCompletion": "completed",
+            "index": 0,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 690
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 690
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": true,
+            "verificationPerformed": true,
+            "verifyHow": "anyText:Selected 1",
+            "elapsedMs": 76
+          }
+        ],
+        "elapsedMs": 76,
+        "onFail": "stop"
+      },
+      "dom": {
+        "mask": 1,
+        "clicks": 1,
+        "redraws": 2,
+        "downs": 1,
+        "ups": 1,
+        "cancels": 0,
+        "width": 412,
+        "height": 842,
+        "scrollY": 0,
+        "checked": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "rects": [
+          {
+            "id": "probe",
+            "x": 206.09524536132812,
+            "y": 121.42857360839844
+          },
+          {
+            "id": "0",
+            "x": 56,
+            "y": 214.42857360839844
+          },
+          {
+            "id": "1",
+            "x": 56,
+            "y": 302.4285888671875
+          },
+          {
+            "id": "2",
+            "x": 56,
+            "y": 390.4285888671875
+          },
+          {
+            "id": "3",
+            "x": 56,
+            "y": 478.4285888671875
+          }
+        ],
+        "originX": 0,
+        "originY": 128,
+        "viewWidth": 1080,
+        "appUid": 10195
+      }
+    },
+    {
+      "name": "failed expectation with onFail:stop",
+      "passed": true,
+      "receipt": {
+        "ok": false,
+        "steps": [
+          {
+            "gestureCompletion": "completed",
+            "index": 0,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 690
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 690
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": false,
+            "verified": false,
+            "verificationPerformed": true,
+            "verifyHow": "anyText",
+            "elapsedMs": 480,
+            "failedAt": 0,
+            "hint": "expect not met within timeout"
+          }
+        ],
+        "elapsedMs": 480,
+        "onFail": "stop",
+        "failedAt": 0,
+        "screenHash": 972547791,
+        "hint": "inspect steps[failedAt]; re-read /scene, or retry with a looser expect/selector"
+      },
+      "dom": {
+        "mask": 1,
+        "clicks": 1,
+        "redraws": 2,
+        "downs": 1,
+        "ups": 1,
+        "cancels": 0,
+        "width": 412,
+        "height": 842,
+        "scrollY": 0,
+        "checked": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "rects": [
+          {
+            "id": "probe",
+            "x": 206.09524536132812,
+            "y": 121.42857360839844
+          },
+          {
+            "id": "0",
+            "x": 56,
+            "y": 214.42857360839844
+          },
+          {
+            "id": "1",
+            "x": 56,
+            "y": 302.4285888671875
+          },
+          {
+            "id": "2",
+            "x": 56,
+            "y": 390.4285888671875
+          },
+          {
+            "id": "3",
+            "x": 56,
+            "y": 478.4285888671875
+          }
+        ],
+        "originX": 0,
+        "originY": 128,
+        "viewWidth": 1080,
+        "appUid": 10195
+      }
+    },
+    {
+      "name": "failed expectation with onFail:continue",
+      "passed": true,
+      "receipt": {
+        "ok": false,
+        "steps": [
+          {
+            "gestureCompletion": "completed",
+            "index": 0,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 690
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 690
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": false,
+            "verified": false,
+            "verificationPerformed": true,
+            "verifyHow": "anyText",
+            "elapsedMs": 476,
+            "failedAt": 0,
+            "hint": "expect not met within timeout"
+          },
+          {
+            "gestureCompletion": "completed",
+            "index": 1,
+            "action": "tap-xy",
+            "via": "gesture",
+            "sent": {
+              "x": 147,
+              "y": 921
+            },
+            "dispatchedAt": {
+              "x": 147,
+              "y": 921
+            },
+            "window": {
+              "target": {
+                "window": "com.termux.test",
+                "type": "TYPE_APPLICATION",
+                "top": 0,
+                "left": 0,
+                "area": 2592000
+              },
+              "all": [
+                {
+                  "window": "com.termux.test",
+                  "type": "TYPE_APPLICATION",
+                  "top": 0,
+                  "left": 0,
+                  "area": 2592000
+                }
+              ]
+            },
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 81
+          }
+        ],
+        "elapsedMs": 557,
+        "onFail": "continue",
+        "failedAt": 0,
+        "screenHash": 1300418247,
+        "hint": "inspect steps[failedAt]; re-read /scene, or retry with a looser expect/selector"
+      },
+      "dom": {
+        "mask": 3,
+        "clicks": 2,
+        "redraws": 3,
+        "downs": 2,
+        "ups": 2,
+        "cancels": 0,
+        "width": 412,
+        "height": 842,
+        "scrollY": 0,
+        "checked": [
+          true,
+          true,
+          false,
+          false
+        ],
+        "rects": [
+          {
+            "id": "probe",
+            "x": 206.09524536132812,
+            "y": 121.42857360839844
+          },
+          {
+            "id": "0",
+            "x": 56,
+            "y": 214.42857360839844
+          },
+          {
+            "id": "1",
+            "x": 56,
+            "y": 302.4285888671875
+          },
+          {
+            "id": "2",
+            "x": 56,
+            "y": 390.4285888671875
+          },
+          {
+            "id": "3",
+            "x": 56,
+            "y": 478.4285888671875
+          }
+        ],
+        "originX": 0,
+        "originY": 128,
+        "viewWidth": 1080,
+        "appUid": 10195
+      }
+    },
+    {
+      "name": "cancelled gesture stops batch even with onFail:continue",
+      "passed": true,
+      "receipt": {
+        "ok": false,
+        "steps": [
+          {
+            "gestureCompletion": "cancelled",
+            "result": "{\"ok\":false,\"gesture\":{\"from\":[540,446],\"to\":[570,446],\"distance_px\":30,\"duration_ms\":4000,\"human\":false},\"completion_ms\":91}",
+            "index": 0,
+            "action": "swipe",
+            "ok": false,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 91,
+            "failedAt": 0,
+            "hint": "gesture cancelled; batch stopped, do not replay non-idempotent steps blindly"
+          }
+        ],
+        "elapsedMs": 91,
+        "onFail": "continue",
+        "failedAt": 0,
+        "screenHash": 1300418247,
+        "hint": "inspect steps[failedAt]; re-read /scene, or retry with a looser expect/selector"
+      },
+      "dom": {
+        "mask": 0,
+        "clicks": 0,
+        "redraws": 1,
+        "downs": 2,
+        "ups": 1,
+        "cancels": 1,
+        "width": 412,
+        "height": 842,
+        "scrollY": 0,
+        "checked": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "rects": [
+          {
+            "id": "probe",
+            "x": 206.09524536132812,
+            "y": 121.42857360839844
+          },
+          {
+            "id": "0",
+            "x": 56,
+            "y": 214.42857360839844
+          },
+          {
+            "id": "1",
+            "x": 56,
+            "y": 302.4285888671875
+          },
+          {
+            "id": "2",
+            "x": 56,
+            "y": 390.4285888671875
+          },
+          {
+            "id": "3",
+            "x": 56,
+            "y": 478.4285888671875
+          }
+        ],
+        "originX": 0,
+        "originY": 128,
+        "viewWidth": 1080,
+        "appUid": 10195
+      }
+    },
+    {
+      "name": "finger-up swipe moves page toward later content",
+      "passed": true,
+      "receipt": {
+        "ok": true,
+        "steps": [
+          {
+            "gestureCompletion": "completed",
+            "result": "{\"ok\":true,\"gesture\":{\"from\":[810,1894],\"to\":[810,1011],\"distance_px\":883,\"duration_ms\":800,\"human\":false},\"completion_ms\":801}",
+            "index": 0,
+            "action": "swipe",
+            "ok": true,
+            "verified": false,
+            "verificationPerformed": false,
+            "verifyHow": "none",
+            "elapsedMs": 801
+          }
+        ],
+        "elapsedMs": 801,
+        "onFail": "stop"
+      },
+      "beforeScrollY": 0,
+      "afterScrollY": 286.4761962890625
+    },
+    {
+      "name": "node scroll reaches later content through /act primitive",
+      "passed": true,
+      "receipt": {
+        "ok": true,
+        "steps": [
+          {
+            "action": "scroll-node",
+            "ok": true,
+            "index": 0,
+            "gestureCompletion": null,
+            "result": "{\"ok\":true,\"via\":\"node\",\"direction\":\"forward\",\"steps\":1,\"first_before\":\"0 Option 2 @147,171 co [switch]\",\"first_after\":\"0 Selected 0 @540,167\",\"hint\":\"node scroll applied\"}",
+            "elapsedMs": 288
+          }
+        ],
+        "elapsedMs": 288,
+        "onFail": "stop"
+      },
+      "afterScrollY": 542.8571166992188
+    },
+    {
+      "name": "disabled accessibility returns capability error; independent status remains available",
+      "passed": true,
+      "receipt": {
+        "ok": false,
+        "error": "a11y_off",
+        "code": "a11y_off",
+        "endpoint": "/act",
+        "because": "runs transactional a11y steps (tap/input/key/tree read)",
+        "reason": "/act runs transactional a11y steps (tap/input/key/tree read); Android disabled the previously granted service (force-stop or app update) - re-enable 'DSH Mobile Helper (optional)' in Settings > Accessibility; POST /a11y/enable opens that page",
+        "message": "/act runs transactional a11y steps (tap/input/key/tree read); Android disabled the previously granted service (force-stop or app update) - re-enable 'DSH Mobile Helper (optional)' in Settings > Accessibility; POST /a11y/enable opens that page",
+        "how_to_fix": "enable 'DSH Mobile Helper (optional)' in Settings > Accessibility - the app cannot enable it itself; POST /a11y/enable opens that page",
+        "accessibility_enabled": false,
+        "accessibility_connected": false,
+        "accessibility_listed_but_disabled": true,
+        "retryable": false,
+        "action": "open_a11y_settings",
+        "actionHint": "POST /a11y/enable opens the system accessibility page"
+      }
+    }
+  ],
+  "appUid": 10194,
+  "privMode": "normal",
+  "sdk": "34",
+  "fingerprint": "google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys",
+  "passed": true
+}

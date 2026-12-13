@@ -30,10 +30,6 @@
     <!-- ⚠️ Android 11+ 的 package visibility：
          不声明 <queries> 时 App 无法枚举系统服务/后装 App。 -->
     <queries>
-        <!-- 语音合成引擎（系统 TTS 枚举） -->
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
         <!-- 跨 App 跳转/支付的可见性（v2.5.7）：不声明时 resolveActivity() 在 Android 11+
              对「用户后装的微信/支付宝」返回 null，表现为 /open 报 no handler for uri。 -->
         <intent>
@@ -71,17 +67,6 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.Dsh"
         android:allowBackup="false">
-
-        <!-- v1.2.188：局域网 WebUI「已开启」常驻通知里的关闭按钮。
-             exported=false：只接受本应用 PendingIntent 发出的广播，
-             不暴露给其它应用。 -->
-        <receiver
-            android:name=".LanWebOffReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="app.dsh.mobile.action.LAN_WEB_OFF" />
-            </intent-filter>
-        </receiver>
 
         <!-- v1.3.49：把 App 私有目录（dsh-home）暴露成 SAF DocumentsProvider，
              让系统文件管理器能浏览/定位私有路径；DocumentsUI 通过 document URI 打开。 -->
@@ -173,6 +158,7 @@
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
             android:windowSoftInputMode="adjustResize"
+            android:enableOnBackInvokedCallback="false"
             android:label="@string/terminal_title">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

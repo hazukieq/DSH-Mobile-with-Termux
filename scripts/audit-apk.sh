@@ -44,7 +44,7 @@ python3 "$(dirname "$0")/lib/manifest-components.py" "$APK" "$AAPT2" 2>/dev/null
 
 echo
 echo "== 5. 内置载荷（体积大头与哈希：引擎层 / 插件载荷 / 模型）"
-for f in assets/engine-dsh-aarch64.zip assets/bundled-plugins.zip assets/models/icon_detector_int8.onnx; do
+for f in assets/engine-dsh-aarch64.zip assets/bundled-plugins.zip assets/models/omni_icon.onnx assets/ppocr6/det_tiny.onnx assets/ppocr6/rec_tiny.onnx; do
   h="$(unzip -l "$APK" 2>/dev/null | awk -v p="$f" '$4==p{print $1}')"
   [ -n "${h:-}" ] || continue
   echo "  $f  ${h} 字节"

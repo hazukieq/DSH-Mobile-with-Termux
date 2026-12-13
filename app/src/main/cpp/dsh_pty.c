@@ -137,7 +137,7 @@ static char **build_full_argv(const char *cmd, char **args, jsize argc) {
  * —— 实测该 listen socket 的 fdinfo `flags: 04002`（O_RDWR|O_NONBLOCK，没有
  * O_CLOEXEC）。fork 之后引擎把这块 socket 一起带过去了，于是：
  *   AI 随便起的子进程只要还有一个活着，3083 就**永不释放**；
- *   引擎重启时新桥 bind 失败（EADDRINUSE），notify / scr / say 全部哑掉。
+ *   引擎重启时新桥 bind 失败（EADDRINUSE），notify / scr 全部哑掉。
  * 关在 execve 前，等于把「引擎及其全部后代」一次性摘干净 —— 后代从引擎继承，
  * 引擎干净了它们自然干净。
  *

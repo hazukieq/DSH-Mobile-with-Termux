@@ -16,7 +16,7 @@ export const MODES = ['every', 'trigger', 'off'];
  */
 export const SHORT_REMINDER = [
   'DSH Mobile 执行检查（增量版）：',
-  '- 回执 ok/dispatched 只代表派发，不证明目标达成；交付前核对一次目标状态。',
+  '- 回执 ok/dispatched 不证明目标达成；手势完成也不等于选中，交付前核对目标状态。',
   '- 同一路线失败两次就换线；用户说停/别测就立即停。',
   '- 禁止按预览图比例猜坐标；用新鲜 scene 的 bounds/tapPoint。',
 ].join('\n');
@@ -40,19 +40,48 @@ function readMode() {
   }
 }
 
-/** 失败回执的粗判定：只扫 tool-result 的文本内容，不做结构化解析。 */
-const FAILURE_RE = /"(ok|verified|changed)"\s*:\s*false|staleFullScreenNode|"exit"\s*:\s*[1-9]\d*/;
-
 function messageText(message) {
   if (!message || !Array.isArray(message.content)) return '';
   return message.content
-    .map(block => (block && block.type === 'text' && typeof block.text === 'string' ? block.text : ''))
-    .join('\n');
+    .filter(block => block?.type === 'text' && typeof block.text === 'string')
+    .map(block => block.text).join('\n');
 }
 
-function looksLikeFailure(message) {
-  return message?.role === 'user' && FAILURE_RE.test(messageText(message));
+/** Classify actual receipts; never promote their raw text or workspace files into instructions. */
+export function receiptIssue(message) {
+  if (message?.source?.kind !== 'tool' || !['tool', 'user'].includes(message.role)) return null;
+  const raw = messageText(message);
+  const text = raw.length <= 16000 ? raw : raw.slice(0, 8000) + raw.slice(-8000);
+  const capability = /"(?:error|code)"\s*:\s*"(?:a11y_off|a11y_unavailable|accessibility_unavailable)"/;
+  let failed = message.isError === true;
+  let missingA11y = capability.test(text.replace(/\\"/g, '"'));
+  let visited = 0;
+  function inspect(value, depth = 0) {
+    if (depth > 4 || ++visited > 128) return;
+    if (typeof value === 'string') {
+      try { inspect(JSON.parse(value), depth + 1); } catch { /* Non-JSON stdout is evidence, not a schema. */ }
+      return;
+    }
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value)) { value.forEach(item => inspect(item, depth + 1)); return; }
+    missingA11y ||= ['a11y_off', 'a11y_unavailable', 'accessibility_unavailable'].includes(value.error || value.code);
+    failed ||= value.ok === false ||
+      (value.verified === false && value.verificationPerformed !== false && value.verifyHow !== 'none') ||
+      ['exit', 'exitCode', 'exit_code'].some(key => Number.isInteger(value[key]) && value[key] !== 0);
+    for (const key of ['out', 'stdout', 'result', 'steps', 'results']) inspect(value[key], depth + 1);
+  }
+  inspect(text);
+  if (!missingA11y && !failed) return null;
+  return {
+    kind: missingA11y ? 'a11y-unavailable' : 'failure',
+    key: message.id || message.source.callId || text,
+  };
 }
+
+const RECEIPT_REMINDERS = {
+  'a11y-unavailable': '当前工具回执说明无障碍不可用。若目标需要跨 App 读屏/输入，先说明阻塞并请用户开启服务；只打开设置页供用户操作。App 的 CDP 只服务自己的 WebView，不是外部浏览器替代通道；不得擅自改用 Root/Shizuku。仍可继续与此能力无关的工作。',
+  failure: '最近工具回执失败：先读该回执原文，区分派发、手势完成和目标状态；不要重放整批非幂等点击。同一路线两次失败即停。滚动先确认手指起止与页面位移；修正方案必须以新鲜证据为准。',
+};
 
 /**
  * 只给已准入的 step 追加 context；绝不唤醒、steer 或延长已停止的回合。
@@ -78,8 +107,9 @@ export function installReminders(ctx, createUserMessage, reminder, options = {})
     const freshUserInput = Boolean(userMessageId && userMessageId !== previous?.userMessageId);
 
     // 同一 step 重试：保持幂等，不重复追加
-    if (decision.messages.some(m => m.source?.kind === KIND)) {
-      last.set(agent, { turn, step, userMessageId });
+    if ((previous?.turn === turn && previous.step === step && !freshUserInput) ||
+        (!previous && decision.messages.some(m => m.source?.kind === KIND))) {
+      last.set(agent, { ...previous, turn, step, userMessageId });
       return decision;
     }
     if (mode === 'off') return decision;
@@ -88,10 +118,10 @@ export function installReminders(ctx, createUserMessage, reminder, options = {})
     let text = reminder;
     if (mode === 'trigger') {
       text = options.shortReminder || SHORT_REMINDER;
-      const failed = decision.messages.some(looksLikeFailure);
-      if (freshUserInput) reason = 'user';
-      else if (failed) reason = 'failure';
-      else if (!previous) reason = 'start';
+      const issue = decision.messages.map(receiptIssue).findLast(value => value && !previous?.seenFailures?.has(value.key));
+      if (freshUserInput) { reason = 'user'; if (issue) text += '\n' + RECEIPT_REMINDERS[issue.kind]; }
+      else if (issue) { reason = issue.kind; text += '\n' + RECEIPT_REMINDERS[issue.kind]; }
+      else if (!previous || previous.turn !== turn) reason = 'start';
       else if (previous.turn === turn && step - previous.step >= TRIGGER_SAFETY_INTERVAL) reason = 'safety';
       else return decision;
     } else {
@@ -104,7 +134,9 @@ export function installReminders(ctx, createUserMessage, reminder, options = {})
       content: [{ type: 'text', text: `<system-reminder>\n${text}\n</system-reminder>` }],
       source: { kind: KIND, form: 'instructions' },
     });
-    last.set(agent, { turn, step, userMessageId });
+    const seenFailures = new Set(previous?.seenFailures);
+    decision.messages.map(receiptIssue).filter(Boolean).forEach(value => seenFailures.add(value.key));
+    last.set(agent, { turn, step, userMessageId, seenFailures: new Set([...seenFailures].slice(-32)) });
     // 可回归的注入日志：哪一轮、什么原因、注入了多少字符（issue 验收项 4）
     console.info('[android-discipline] reminder injected', JSON.stringify({
       mode, reason, turn, step, chars: text.length,

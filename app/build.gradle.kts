@@ -38,8 +38,8 @@ android {
         // 关键决策：targetSdk 28 —— sideload 分发，豁免 Android 10+ 的 W^X 限制，
         // 允许从 filesDir 直接 execve bionic 二进制（Termux 同款策略）。
         targetSdk = 28
-        versionCode = 690
-        versionName = "3.1-fix-2"
+        versionCode = 691
+        versionName = "3.2"
 
         ndk {
             abiFilters += listOf(targetAbi)
@@ -116,8 +116,6 @@ dependencies {
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("dev.rikka.shizuku:aidl:13.1.5")
-    // 微软 Edge 神经网络语音合成（v1.2.78）：客户端直连，需 WebSocket 客户端
-    implementation("org.java-websocket:Java-WebSocket:1.6.0")
     // 离线 OCR（v1.2.123）：ML Kit 中文文本识别 bundled 版——模型随 APK 分发，
     // 不依赖 Google Play 服务（国内 ROM 可用）。无障碍节点树缺失的场景
     // （WebView 不暴露节点、自绘/Canvas 界面）从截图提取文字作为 dump 兜底。

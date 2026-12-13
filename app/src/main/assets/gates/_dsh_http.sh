@@ -1,6 +1,6 @@
 # [dsh-android] agent 门脚本共用的 HTTP 客户端（纯 bash，零依赖）
 #
-# 为什么不用 node：此前 notify/scr/say 每次调用都 `exec node -e 'fetch(...)'`，
+# 为什么不用 node：此前 notify/scr 每次调用都 `exec node -e 'fetch(...)'`，
 # 实测每次白烧约 150ms（5 次 0.75s）外加一个 Node 进程的峰值内存；内存高水位时
 # （用户实测 free 仅 344MB、load≈10）scr dump 挂 >60s、notify 挂 >120s，
 # 正是「冷启慢 + 客户端无超时」叠加的结果。

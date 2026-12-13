@@ -80,12 +80,6 @@ object DshLog {
         return (old + cur).takeLast(n)
     }
 
-    fun fileTailJson(n: Int): String {
-        val arr = StringBuilder("[")
-        fileTail(n).forEachIndexed { i, l -> if (i > 0) arr.append(','); arr.append(org.json.JSONObject.quote(l)) }
-        return arr.append("]").toString()
-    }
-
     fun crashFile(ctx: Context) = File(ctx.filesDir, "crash.log")
 
     fun writeCrash(ctx: Context, tr: Throwable) {

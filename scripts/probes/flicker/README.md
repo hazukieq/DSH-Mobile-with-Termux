@@ -2,6 +2,9 @@
 
 配套文档：`docs/qa/flicker-forensics.md`（判据与实测事实都在那里，先读它）。
 
+SF 采样命令需要 Root；它们是专项取证工具，不属于 Normal 模式发布验收。
+Normal 模式使用下文的 `bridge.sh` 及仓库 `scripts/smoke-overlay.sh`，不要为验收切换权限模式。
+
 ## 一条命令
 
 ```bash
@@ -13,8 +16,8 @@ cd scripts/probes/flicker
 
 产物在 `/tmp/flicker-evidence/run-<时间戳>/`：四路 CSV + `logcat.txt` + `report.md`。
 
-**窗口类型两种都认**：有 `SYSTEM_ALERT_WINDOW` 权限时 app 用 `TYPE_APPLICATION_OVERLAY`(2038)，否则回落
-`TYPE_ACCESSIBILITY_OVERLAY`(2032)。识别判据是「`package=com.termux` 且 `type ∈ {2032,2038}`」，
+**窗口类型两种都认**：无障碍服务已连接时优先 `TYPE_ACCESSIBILITY_OVERLAY`(2032)，
+否则在具备 `SYSTEM_ALERT_WINDOW` 权限时使用 `TYPE_APPLICATION_OVERLAY`(2038)。识别判据是「`package=com.termux` 且 `type ∈ {2032,2038}`」，
 不看窗口名（2038 的窗口名是 `Sys2038:com.termux/app.dsh.mobile.MainActivity`，2032 是裸包名）。
 
 **判定里最容易搞错的一条**：`(a) GONE` 只认 **WMS 窗口块消失**（`window.found=0`）。

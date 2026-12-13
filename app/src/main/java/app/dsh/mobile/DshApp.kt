@@ -57,6 +57,7 @@ class DshApp : Application() {
         // 每次启动都复查 Agent 侧产物（v1.3.24）：不是首次安装也要补齐缺失的门脚本、
         // 自述文档、dsh-mobile 助手与 dotfiles。后台线程做，避免阻塞首帧。
         Thread({
+            runCatching { retireFeaturePreferences() }
             runCatching { app.dsh.mobile.engine.TermuxDotfiles.ensure(this) }
             // zsh 本体不在 APK 里（Termux pkg 包）；新设备上后台补装一次，否则终端回落 bash、
             // 用户看不到随包的 zshrc/高亮插件。失败退避 7 天，不阻塞首帧。
@@ -64,6 +65,16 @@ class DshApp : Application() {
             runCatching { app.dsh.mobile.engine.EngineConfig.ensureAgentArtifacts(this) }
         }, "dsh-asset-sync").start()
         supervisor = EngineSupervisor(this)
+    }
+
+    private fun retireFeaturePreferences() {
+        getSharedPreferences(PREFS_UI, MODE_PRIVATE).edit()
+            .remove("lan_web_access").remove("lan_web_password").remove("lan_web_pw_pending")
+            .remove("tts_on_complete").apply()
+        getSharedPreferences("edge_tts", MODE_PRIVATE).edit().clear().apply()
+        val notifications = getSystemService(android.app.NotificationManager::class.java)
+        notifications?.cancel(0x0A12)
+        if (android.os.Build.VERSION.SDK_INT >= 26) notifications?.deleteNotificationChannel("lan_web")
     }
 
     companion object {
@@ -79,62 +90,5 @@ class DshApp : Application() {
 
         /** 设置页 UI 偏好（页面缩放/横竖屏），与 SettingsActivity 共用 */
         const val PREFS_UI = "dsh_ui"
-
-        /**
-         * max+ 的模型来源（v1.2.127）：选中的凭证记录键名（如 DEEPSEEK_API_KEY）。
-         * 空串 = 未显式选择（按 CredentialProbe.defaultRef 兜底：优先 DeepSeek 官方）。
-         */
-        const val KEY_A11Y_MAX_PROVIDER = "a11y_max_provider"
-
-        fun a11yMaxProvider(context: android.content.Context): String =
-            context.getSharedPreferences(PREFS_UI, android.content.Context.MODE_PRIVATE)
-                .getString(KEY_A11Y_MAX_PROVIDER, "") ?: ""
-
-        /** 局域网访问 WebUI（v1.2.160）：让同网段设备用原生界面连上本机引擎。默认关闭。 */
-        const val KEY_LAN_WEB = "lan_web_access"
-        private const val KEY_LAN_WEB_PW = "lan_web_password"
-        /** 验证码是否处于"待展示"状态（只显示一次，再进设置不再显示） */
-        private const val KEY_LAN_WEB_PW_PENDING = "lan_web_pw_pending"
-
-        fun lanWebEnabled(context: android.content.Context): Boolean =
-            context.getSharedPreferences(PREFS_UI, android.content.Context.MODE_PRIVATE)
-                .getBoolean(KEY_LAN_WEB, false)
-
-        fun setLanWebEnabled(context: android.content.Context, on: Boolean) {
-            context.getSharedPreferences(PREFS_UI, android.content.Context.MODE_PRIVATE)
-                .edit().putBoolean(KEY_LAN_WEB, on).apply()
-        }
-
-        /** 访问密码：首次生成后固定（8 位十六进制） */
-        fun lanWebPassword(context: android.content.Context): String {
-            val prefs = context.getSharedPreferences(PREFS_UI, android.content.Context.MODE_PRIVATE)
-            val cur = prefs.getString(KEY_LAN_WEB_PW, "") ?: ""
-            if (cur.length >= 6) return cur
-            return regenerateLanWebPassword(context)
-        }
-
-        /**
-         * 生成新的 6 位数字验证码（v1.2.161，用户要求）。
-         * 每次「开启局域网访问」都重新生成 —— 不复用旧码，避免长期有效的固定口令。
-         */
-        fun regenerateLanWebPassword(context: android.content.Context): String {
-            val prefs = context.getSharedPreferences(PREFS_UI, android.content.Context.MODE_PRIVATE)
-            val pw = (1..6).map { "0123456789".random() }.joinToString("")
-            // 同时标记"待展示"：新码生成后应在设置页显示一次（并自动复制）
-            prefs.edit().putString(KEY_LAN_WEB_PW, pw)
-                .putBoolean(KEY_LAN_WEB_PW_PENDING, true).apply()
-            return pw
-        }
-
-        /** 是否还需要在设置页显示验证码：只在"刚生成、还没展示过"时为真（只显示一次） */
-        fun lanWebPwPending(context: android.content.Context): Boolean =
-            context.getSharedPreferences(PREFS_UI, android.content.Context.MODE_PRIVATE)
-                .getBoolean(KEY_LAN_WEB_PW_PENDING, false)
-
-        fun markLanWebPwShown(context: android.content.Context) {
-            context.getSharedPreferences(PREFS_UI, android.content.Context.MODE_PRIVATE)
-                .edit().putBoolean(KEY_LAN_WEB_PW_PENDING, false).apply()
-        }
-
     }
 }

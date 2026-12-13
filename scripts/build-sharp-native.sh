@@ -1,11 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # 在 Android 设备上（或任何 bionic + Termux 前缀环境）编译 sharp 的原生 addon。
 #
-# 为什么不用 node-gyp/npm：
-#  · 0.2.2 引擎不带 corepack，`npm` 包装器会去 require lib/node_modules/corepack/dist/npm.js
-#    直接报 MODULE_NOT_FOUND（所以这里 curl 下 tarball，不跑 npm）；
-#  · Android 的 `/tmp` 只读，必须用 `$PREFIX/tmp`；
-#  · Android 没有 `/usr/bin/env`，`.bin/node-gyp` 这类脚本不能直接执行。
+# 直接用 clang++ 编译，不依赖 npm/node-gyp 后端；Android 没有常规 /usr/bin/env。
+# 临时文件使用当前 Termux 前缀下的 tmp。
 #
 # 产物：sharp-android-arm64-<ver>.node（约 340 KB），放到
 #   <PREFIX>/lib/node_modules/sharp/src/build/Release/

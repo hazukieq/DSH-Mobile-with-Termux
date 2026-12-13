@@ -1,0 +1,38 @@
+add device 1: /dev/input/event12
+  name:     "vivo Pencil2 NV"
+add device 2: /dev/input/event11
+  name:     "vivo Smart Keyboard Air System Control"
+add device 3: /dev/input/event10
+  name:     "vivo Smart Keyboard Air Consumer Control"
+add device 4: /dev/input/event9
+  name:     "vivo Smart Keyboard Air Keyboard"
+add device 5: /dev/input/event8
+  name:     "kona-qrd-snd-card Button Jack"
+add device 6: /dev/input/event7
+  name:     "kona-qrd-snd-card Headset Jack"
+add device 7: /dev/input/event6
+  name:     "algo-prox"
+add device 8: /dev/input/event3
+  name:     "vivo_ts_fp"
+add device 9: /dev/input/event0
+  name:     "qpnp_pon"
+add device 10: /dev/input/event4
+  name:     "vivo_ts_pen"
+add device 11: /dev/input/event5
+  name:     "vivo_ts"
+add device 12: /dev/input/event1
+  name:     "qti-haptics"
+add device 13: /dev/input/event2
+  name:     "gpio-keys"
+[    2397.711964] /dev/input/event9: EV_MSC       MSC_SCAN             00070029            
+[    2397.711964] /dev/input/event9: EV_KEY       KEY_ESC              DOWN                
+[    2397.711964] /dev/input/event9: EV_SYN       SYN_REPORT           00000000            
+[    2397.849642] /dev/input/event9: EV_MSC       MSC_SCAN             00070029            
+[    2397.849642] /dev/input/event9: EV_KEY       KEY_ESC              UP                  
+[    2397.849642] /dev/input/event9: EV_SYN       SYN_REPORT           00000000            
+[    2398.206330] /dev/input/event9: EV_MSC       MSC_SCAN             00070029            
+[    2398.206330] /dev/input/event9: EV_KEY       KEY_ESC              DOWN                
+[    2398.206330] /dev/input/event9: EV_SYN       SYN_REPORT           00000000            
+[    2398.333741] /dev/input/event9: EV_MSC       MSC_SCAN             00070029            
+[    2398.333741] /dev/input/event9: EV_KEY       KEY_ESC              UP                  
+[    2398.333741] /dev/input/event9: EV_SYN       SYN_REPORT           00000000            

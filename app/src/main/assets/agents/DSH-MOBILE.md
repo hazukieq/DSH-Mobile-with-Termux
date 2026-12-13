@@ -1,10 +1,9 @@
-<!-- dsh-mobile app doc v82 — managed by DSH Mobile; rewritten on app updates -->
+<!-- dsh-mobile app doc v85 — managed by DSH Mobile; rewritten on app updates -->
 # DSH Mobile — the app you are running inside
 
-> This build is **DSH Mobile with Termux**, a fork of
-> [Soodok/Deepseek-Harness-Local-Android](https://github.com/Soodok/Deepseek-Harness-Local-Android)
-> (MIT) on top of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
-> Fork source: <https://github.com/hazukieq/DSH-Mobile-with-Termux>.
+> This build is **DSH Mobile with Termux**. The only repository for this app is
+> <https://github.com/hazukieq/DSH-Mobile-with-Termux> — use it for the app itself, and read
+> the shipped docs (`docs`, `$DSH_HOME/docs/`) instead of looking anything up remotely.
 
 You are not on a generic Linux box: this is **DSH Mobile**, a single APK that bundles the
 official DeepSeek Harness engine plus a Termux userland. Package name `com.termux`, app data
@@ -15,10 +14,10 @@ in `/data/user/0/com.termux` (usually `/data/data/com.termux`).
 | Path | Meaning |
 | --- | --- |
 | `$PREFIX` = `<files>/usr` | Termux bootstrap (bash, apt/dpkg, coreutils, git, python…), plus the adapted dsh engine at `$PREFIX/lib/node_modules/@deepseek-ai/dsh` |
-| `$DSH_HOME` = `<files>/dsh-home` | Harness home: `profiles/`, `sessions/`, `workspaces/`, `logs/engine.log`, `AGENTS.md`, `.zshrc`, dotfiles |
+| `$DSH_HOME` = `<files>/dsh-home` | Harness home: `profiles/`, `sessions/`, `workspaces/`, `AGENTS.md`, `.zshrc`, dotfiles |
 | `$DSH_HOME/workspaces` | default workspace root (often symlinked to shared storage) |
 | `/sdcard` | shared storage; `rm` there goes to the trash (see below) |
-| `<files>/engine` | legacy runtime path on old installs; current runtime is `$PREFIX` |
+| `$PREFIX/engine.log` | Managed engine output and startup diagnostics |
 
 Engine WebUI listens on `127.0.0.1:3080` (token-gated). Android native side adds:
 
@@ -36,7 +35,6 @@ Engine WebUI listens on `127.0.0.1:3080` (token-gated). Android native side adds
 | --- | --- |
 | `notify [msg]` | system notification (use when a long task finishes) |
 | `scr dump` / `scr tap x y` / `scr tap-text text` | read UI hierarchy; tap by coordinates or text (needs the accessibility service) |
-| `say text` | speak through Android TTS |
 | `pgrep -x` / `pkill -x` | list / kill by process name (Termux bootstrap; `psx`/`killx` no longer exist) |
 | `loop` | screen-action loop helper (`loop --help`) |
 | `fast on/off` | per-step "no thinking" mode while driving the UI |
@@ -50,7 +48,8 @@ Deleting under `/sdcard` or `/storage` goes through `rm`, which moves the file i
 
 The app is not "an accessibility app". The service (system label `DSH Mobile Helper (optional)`,
 zh `DSH Mobile 辅助（可选）`) is needed by exactly one family of capabilities — **observing or touching other apps' UI** — and the
-rest of the app must keep working when it is off. Full classification: `docs/A11Y-SCOPE.md` in the fork repo (there is no docs/ directory on the device).
+rest of the app must keep working when it is off. Full classification: `docs A11Y-SCOPE` (the doc ships with the app at
+`$DSH_HOME/docs/A11Y-SCOPE.md`).
 
 **Needs the service** (gated: with it off these answer a structured `503 a11y_off` that names the
 reason; `GET /interference` is in the same gate set):
@@ -79,12 +78,11 @@ as blocked because it is off:
 - sharing and files: `POST /open/file`, `POST /open/folder`, `POST /open/share`,
   `POST /share/text`, `POST /export`, `native share`, `native share-text`,
   `native open-file|open-folder`, SAF/DocumentsProvider;
-- media, TTS, notifications: `POST /media/play`, `POST /media/pause`, `POST /media/resume`,
-  `POST /media/stop`, `GET /media/status`, `GET /volume`, `POST /volume`, `say`, `notify`,
-  `POST /notify`, `POST /say`,
-  `POST /overlay` (progress overlay; SYSTEM_ALERT_WINDOW first, a11y window only as fallback);
+- media, notifications: `POST /media/play`, `POST /media/pause`, `POST /media/resume`,
+  `POST /media/stop`, `GET /media/status`, `GET /volume`, `POST /volume`, `notify`,
+  `POST /notify`, `POST /overlay` (progress overlay; SYSTEM_ALERT_WINDOW first, a11y window only as fallback);
 - app/engine control: `GET /status`, `GET /settings`, `GET /apps`, `GET /process`, `GET /diag`,
-  `GET /plugin/list`, `POST /plugin/install`, `POST /engine/restart`, `/pty/*`, `/runtime/*`,
+  `POST /engine/restart`, `/pty/*`,
   `native status|settings|set`, `native alarm --hour H --minute M [--message T]
 - our own window: `GET /app-screenshot` (`appshot` — PixelCopy; no accessibility, no CDP);
 - memory bookkeeping: `GET /memory/list`, `GET /memory/stats`, `POST /memory/confirm`,
@@ -96,7 +94,7 @@ as blocked because it is off:
 **Classification rule** (also the maintenance rule): a capability needs accessibility if and only
 if it must read another app's UI tree/pixels, inject input into another app, or consume
 accessibility events. Launching (`startActivity`), intents, share sheets, `MediaPlayer`,
-`NotificationManager`, `TextToSpeech`, files/SAF and our own window are ordinary Android APIs —
+`NotificationManager`, files/SAF and our own window are ordinary Android APIs —
 These are deliberately **not** behind the accessibility gate (so "open WeChat" must not answer `503 a11y_off` with the
 service off); that was a classification bug, **not** an Android restriction, fixed in 6fb665c and
 now enforced by `A11Y_DEPENDENT_REASONS` / `A11Y_INDEPENDENT_ACTIONS` in `AgentBridge.kt`.
@@ -104,10 +102,10 @@ now enforced by `A11Y_DEPENDENT_REASONS` / `A11Y_INDEPENDENT_ACTIONS` in `AgentB
 **Service off, per capability:** do the ordinary part first; for an a11y step either ask the user
 to enable the service (`POST /a11y/enable` opens the page; apps cannot enable it themselves) or
 route around it — user taps/reads, `/launch` + `wait-app com.termux` hand-off, `appshot` for our
-own window, `notify`/`say` for output. Never retry a non-retryable a11y error and never re-probe
+own window, `notify` for output. Never retry a non-retryable a11y error and never re-probe
 before each action: one `GET /status` at the start of a UI task is enough.
 
-## Full native API: AgentBridge (83 paths, 85 method+path pairs)
+## Full native API: AgentBridge
 
 Everything the app can do natively is exposed over `127.0.0.1:3083`; use
 `dsh-mobile bridge <GET|POST> <path> [json]` so the token is handled for you, e.g.
@@ -192,7 +190,7 @@ bridge HTTP on `127.0.0.1:3083`, reachable as `dsh-mobile bridge ...` or the `na
 | command | endpoint | what |
 | --- | --- | --- |
 | `native status` / `dsh-mobile app status` | `GET /status` | app+engine, foreground + **resumed activity**, network (type/validated/metered/bandwidth), battery, memory, storage, screen on/locked, permissions (accessibility, all-files, overlay, notifications, battery optimisation) |
-| `native settings` | `GET /settings` | current native settings: page_scale, orientation, lan_web_access, a11y_max_provider, priv_mode + writable keys |
+| `native settings` | `GET /settings` | current native settings: page_scale, orientation, priv_mode + writable keys |
 | `native set page_scale=100 orientation=auto` | `POST /settings` | write native settings; returns `applied` / `restartRequired` / `errors` |
 | `native open settings` | `POST /activity` | open our own Activity (`settings` / `terminal` / `main` / Class); after 350 ms it reports `resumed_before`/`resumed_after` so a BAL-blocked start is visible |
 | `native net` | `GET /status` subset | network + battery + screen |
@@ -201,14 +199,16 @@ bridge HTTP on `127.0.0.1:3083`, reachable as `dsh-mobile bridge ...` or the `na
 
 Other useful native endpoints: `GET /process` (pid/uid/version/debug flag/devtools socket),
 `GET /app-screenshot?max=N` (PixelCopy of the app window), `GET /screen` + `/tap*` (accessibility),
-`POST /launch-intent` (`component` + `extras`), `GET /notif` (list notifications), `POST /notify`, `GET /say`/`POST /say`,
-`GET /plugin/list`, `POST /plugin/install`, `POST /engine/restart`, `/pty/*`, `/runtime/*`.
+`POST /launch-intent` (`component` + `extras`), `GET /notif` (list notifications), `POST /notify`,
+`POST /engine/restart`, `/pty/*`.
 
 ### Ground rules every agent must follow (tap/act/share)
 
 - **Always read the receipt** of any bridge call (`/act`, `/gesture`, `/tap`, `/share`, `/launch`, `/open`):
-  `ok:false` / `verified:false` / `changed:false` / `opened:false` mean failure. Never discard it with
-  `>/dev/null`; wrap it (e.g. `actq`) if it must be short. `handoff:true` actions must never be retried.
+  `ok:false`, `opened:false`, or `verified:false` after an actual verification must not count as
+  goal success. `verificationPerformed:false` means no automatic verification occurred;
+  `changed:false` only means the screen did not change. Never discard receipts with `>/dev/null`;
+  wrap them (e.g. `actq`) if they must be short. `handoff:true` actions must never be retried.
 - **Coordinates only from the current screen**: `/scene` or `/screen?format=json` `bounds`/`center`, or the
   receipt of a previous successful tap. No eyeballing, no proportional math on downscaled screenshots.
 - **`ownOverlay:true`** only means the point is inside our own accessibility overlay - our own controls
@@ -304,7 +304,7 @@ handler stays in front and reports `opened:false`.
 
 ### Audio playback (native MediaPlayer)
 
-Music/TTS-length audio does **not** need any Termux audio stack (no ALSA/PulseAudio/mpv):
+Music-length audio does **not** need any Termux audio stack (no ALSA/PulseAudio/mpv):
 the app decodes and outputs through Android's own audio path with a media audio focus.
 
 ```bash
@@ -529,7 +529,7 @@ Rules for reliable WebUI automation:
   top centre; drag it anywhere to avoid covering content, tap it to bring the toolbar back.
   When the user says "顶部胶囊/把手" they mean this handle and the toolbar it restores.
 - **Native Settings page** (gear): display (orientation, page zoom), permission centre (privilege
-  mode, root, Shizuku, accessibility, all-files access, TTS), plugin centre, terminal font size,
+  mode, root, Shizuku, accessibility, all-files access), plugin centre, terminal font size,
   engine restart.
 - **Onboarding asks for file access**: on Android 11+ the first-run flow requests "All files
   access" (`MANAGE_EXTERNAL_STORAGE`) before entering the app (skippable; later in Settings →
@@ -559,38 +559,23 @@ Rules for reliable WebUI automation:
 
 ## Node, pnpm and plugin tooling on the device
 
-The bundled runtime has Node, but `dsh` and `pnpm` are **not on PATH** (verified on a real
-device). Use these forms instead of trying to install another Node:
+Use `node` from the current Termux prefix. The app generates `npm`, `npx`, `pnpm` and
+`corepack` wrappers that resolve installed JS backends; a wrapper alone does not establish
+that its backend is installed. Missing backends return an explicit error.
+
+The bundled pnpm is deployed into `$DSH_HOME/profiles/web/node_modules/pnpm`. For an optional
+separately installed CLI, use `DSH_NPM_CLI`, `DSH_NPX_CLI`, `DSH_PNPM_CLI` or `DSH_COREPACK_CLI`
+with its actual JavaScript entry path. See `docs --section "1.7" ENGINE-BUILD` for setup.
+Do not write another wrapper pointing at an assumed Corepack path, or overwrite the app's Node.
+
+The dsh entry can be called explicitly:
 
 ```bash
-PREFIX=${PREFIX:-/data/data/com.termux/files/usr}
-# dsh CLI (not on PATH):
 node "$PREFIX/lib/node_modules/@deepseek-ai/dsh/lib/bin.js" plugin --profile web list
-
-# pnpm: the app ships Corepack, but its shims assume a sibling `node` that does not exist.
-# Run Corepack's pnpm entry directly, or create a thin wrapper once:
-mkdir -p "$HOME/bin"
-printf '#!/data/data/com.termux/files/usr/bin/sh\nexec node "$PREFIX/lib/node_modules/corepack/dist/pnpm.js" "$@"\n' > "$HOME/bin/pnpm"
-chmod 755 "$HOME/bin/pnpm"
-
-# then any pnpm-based flow works (plugin manager spawns `pnpm`):
-PATH="$HOME/bin:$PATH" node "$PREFIX/lib/node_modules/@deepseek-ai/dsh/lib/bin.js" \
-  plugin --profile web add <package>
 ```
 
-Notes:
-
-- Installed plugins land in `$DSH_HOME/profiles/<profile>/package.json` (+ `node_modules`), and
-  the profile's `dsh.profile.bundles` is updated; with HMR on, no engine restart is needed.
-- Never overwrite `$PREFIX/bin/node` and do not install a second Node — Corepack's
-  `dist/pnpm.js` downloads an `android-arm64` pnpm on first use.
-- Experimental bundles are toggled through the WebUI's `pluginManager` Remote, not pnpm. The
-  WebUI token can be read from the last `dsh web: ... token=` line in `$PREFIX/engine.log`;
-  exchange it for a cookie (`curl -c cj.txt "http://127.0.0.1:3080/?token=$T"`), then POST
-  `pluginManager/listBundles` / `pluginManager/setBundleEnabled` to
-  `http://127.0.0.1:3080/api/...` with `content-type: application/json` and
-  `origin: http://127.0.0.1:3080`. An `application:"applied"` result means HMR took it;
-  `restart-required` means the engine must be restarted.
+Plugin installation changes the selected profile. Check the command's result and the plugin's
+requirements; HMR or a restart depends on the plugin and engine version.
 
 ### Temporary files: literal `/tmp` works
 
@@ -611,14 +596,16 @@ injected before model steps; the strategy is read once per engine start from
 `$DSH_HOME/.dsh-discipline.json`:
 
 - `{"mode":"trigger"}` (default): inject at the first step of a turn or a user interjection,
-  after a failure receipt (`ok:false`, `verified:false`, `staleFullScreenNode`), and as a
-  safety net every 20 steps — using the compact three-line version.
+  after a new failed tool receipt (`isError`, `ok:false`, failed verification or nonzero exit),
+  and as a safety net after 20 steps without a reminder. Failure reminders include targeted
+  guidance; unavailable accessibility has its own capability reminder. Replayed receipts are
+  deduplicated. `changed:false` and unperformed verification alone do not trigger failure reminders.
 - `{"mode":"every"}`: legacy behaviour — turn start plus every 6 steps, full-length text.
 - `{"mode":"off"}`: never inject.
 
 Every injection logs
 `[android-discipline] reminder injected {"mode":...,"reason":...,"turn":...,"step":...,"chars":...}`,
-so cost and trigger reasons are auditable in `$DSH_HOME/logs/engine.log`.
+so cost and trigger reasons are auditable in `$PREFIX/engine.log`.
 
 ### Background progress (notification / floating window)
 
@@ -680,24 +667,17 @@ confirming the image-to-display mapping; never estimate from a scaled preview. S
 
 For duplicate detection, compare page/target + action + verification result, not just button text; Back and scrolling may legitimately repeat on different pages.
 
-## Reaching the WebUI from another device (LAN)
-
-Upstream refuses `0.0.0.0` on purpose, and a naive port-forward breaks in four ways: no secure context (`crypto.randomUUID` missing), loopback-gated UI features, and same-origin checks on `/api`. The easiest path is to install OpenSSH (`pkg install -y openssh`) and forward over SSH (`ssh -L`) — that sidesteps all four; hand the user the resulting `http://127.0.0.1:3080` URL.
-
-The app also has a built-in LAN proxy (Settings → 局域网访问 WebUI): it listens on its own port, polyfills `crypto.randomUUID`, rewrites the loopback gate and `SameSite=Strict` cookies, and forwards WebSocket upgrades, with a 6-digit code shown once when the user enables it. Prefer telling the user about that switch instead of hand-writing a proxy.
-
-Only if a custom LAN URL is required, write a small node reverse proxy that listens on a new port, not 3080/3083. It must polyfill `crypto.randomUUID`, rewrite `isLoopbackHostname(pageLocation)` to a truthy call, set upstream `Host`/`Origin` to `127.0.0.1:3080`, forward WebSocket upgrades, and append the latest `?token=` read from `$PREFIX/engine.log`. Warn that this exposes an agent with full file and command access: use trusted networks only and set a password.
 
 ## Android powers: notifications and screen control
 
-The documented environment already puts `scr`, `loop`, `notify`, and `say` on your PATH; run them directly. They authenticate to the app bridge internally. There is normally no need to hunt for the bridge token, curl port 3083, inspect wrapper scripts, or list `$PREFIX/bin`. If a command really is missing, install it with `pkg install -y <name>` (see Using Termux).
+The documented environment already puts `scr`, `loop`, `notify`, on your PATH; run them directly. They authenticate to the app bridge internally. There is normally no need to hunt for the bridge token, curl port 3083, inspect wrapper scripts, or list `$PREFIX/bin`. If a command really is missing, install it with `pkg install -y <name>` (see Using Termux).
 
 - `notify <message>` — system notification. Call it when a long task finishes, or when you need the user's attention while they are away.
 - `scr dump` — compact screen read: `序号 text @x,y [flags] [role]`, one line per node (~6KB per screen); flags `c`lickable, `s`crollable, `e`ditable, `v`=checked, `o`=unchecked. **Role** marks the control kind: `[switch]` (a toggle — tapping flips it), `[row]` (a navigable row — tapping opens a page), `[button]`, `[edit]`, `[slider]`, `[list]`, `[scroll]`. Check the role before tapping: a `[row]` whose label looks like a setting usually opens a subpage where the actual `[switch]` lives — tapping the row flips nothing. `d:` means the label came from contentDescription; strip this prefix from target text. Keep titles/dialog text as well as controls because they identify page state. Keep unlabeled v/o nodes and their coordinates to associate a switch with its row label. Coordinates are current node centers and are valid for this snapshot only. `dump-click` is clickable/editable only and may omit state evidence; `dump-full` is legacy JSON and is best reserved for cases where essential fields are missing (roughly 15k tokens).
 - **Screenshots**: use `scr shot --save`; it returns a file path instead of base64. Read the file with the `read_image` tool only when pixels are needed; dump text and OCR lines cover common cases. Old shots are auto-cleaned (last 12 kept).
 - **OCR fallback**: when the accessibility tree exposes almost no text (ColorOS/OPPO browser, WebView, canvas-rendered apps), `scr dump` automatically appends offline OCR lines recognized from the screenshot (ML Kit, no network). The header then shows `ocr=Nlines/<ms>`; OCR lines are prefixed `o` (for example `o3 搜索 @540,2200 c`) and are valid tap targets/matching text exactly like normal nodes. Bridge `GET /ocr?force=1` returns raw OCR blocks with bounding boxes. Results are cached ~1.5s; avoid polling faster because screenshot capture is system-throttled. If a screen looks empty, OCR is already applied; do not conclude "nothing is on screen" from an empty dump alone.
 - **Local fast layer**: bridge `GET /local/status` reports `modelReady`/`serverRunning` for the on-device embedding model; `POST /local/ensure` starts the 15MB model download + `llama-server` in the background. Once running, `loop pick` resolves semantically similar labels locally in milliseconds before any cloud round-trip.
-- Commands: `scr tap <x> <y>` · `tap-text <t>` / `tap-desc <d>` · `long-press <x> <y> [ms]` · `swipe <x1> <y1> <x2> <y2> [ms]` · `key <back|home|recents|notifications|quick_settings>` · `input <text> [--target <hint>] [--append]` · `find <text> [--tap] [--back] [--max N]` (scroll until found) · `idle [ms]` (until the UI settles; also reports the foreground package) · `launch <pkg|label>` · `open <uri|pkg/cls|pkg>` (jump to another app/app link; also takes `intent://…` and rewrites `https://*.alipay.com` payment links to `alipays://`) · pay flow is **launch-only**: `scr open "weixin://wxpay/bizpayurl?pr=…"` / `scr open "<https alipay link>"` only starts WeChat/Alipay — landing on the pay page is **not** guaranteed, so never try to verify, scroll or click inside the payment app; just `scr wait-app <com.tencent.mm|com.eg.android.AlipayGphone> --gone 60`, then re-check the order via MCP. Never poll screenshots, never open the pay link twice (fork repo: docs/PAYMENT-LINKS.md) · `wait-app <pkg> [--gone] [sec]` · `pkg` · `shot [--max N]` · `status "<text>" [--action <desc>]` (writes the overlay's **accessibility/app-action chain** — the
+- Commands: `scr tap <x> <y>` · `tap-text <t>` / `tap-desc <d>` · `long-press <x> <y> [ms]` · `swipe <x1> <y1> <x2> <y2> [ms]` · `key <back|home|recents|notifications|quick_settings>` · `input <text> [--target <hint>] [--append]` · `find <text> [--tap] [--back] [--max N]` (scroll until found) · `idle [ms]` (until the UI settles; also reports the foreground package) · `launch <pkg|label>` · `open <uri|pkg/cls|pkg>` (jump to another app/app link; also takes `intent://…` and rewrites `https://*.alipay.com` payment links to `alipays://`) · pay flow is **launch-only**: `scr open "weixin://wxpay/bizpayurl?pr=…"` / `scr open "<https alipay link>"` only starts WeChat/Alipay — landing on the pay page is **not** guaranteed, so never try to verify, scroll or click inside the payment app; just `scr wait-app <com.tencent.mm|com.eg.android.AlipayGphone> --gone 60`, then re-check the order via MCP. Never poll screenshots, never open the pay link twice (`docs PAYMENT-LINKS`) · `wait-app <pkg> [--gone] [sec]` · `pkg` · `shot [--max N]` · `status "<text>" [--action <desc>]` (writes the overlay's **accessibility/app-action chain** — the
   section under the tool chain) · `status-hide`.
 - **`scr changed`** checks "did the screen move?" in milliseconds. The event stream feeds a small what-changed log (window switches, appearing/updating texts); calling it returns and consumes the log, so prefer `scr changed` over a full `dump` whenever only a change signal is needed. `scr macro <back|home|recents|notifications|quick_settings|open-settings|sleep>` runs a deterministic common action in one command.
 - **`scr batch <json-file|->`** runs a gesture-only sequence in one turn. For multi-step target-state automation, prefer `loop run`. Step types and their exact field names are: `tap` (`text` | `desc` | `x`+`y`), `long_press` (`x`,`y`, optional `durationMs`), `swipe` (`x1`,`y1`,`x2`,`y2`, optional `durationMs`), `input` (`text`, optional `append`, `target`), `key` (`action`), `scroll_find` (`text`, optional `tap`,`back`,`maxSwipes`), `wait` (`text`, optional `gone`,`timeoutMs`), `idle` (optional `timeoutMs`), `sleep` (`ms`). The endpoint validates field names; a failing step aborts the batch unless it carries `"optional":true`. The response reports every step plus the fields it actually received.
@@ -762,11 +742,11 @@ Never need it (keep working; never ask the user to enable accessibility for them
   `POST /wait-app` with a non-`com.termux` package answers `a11y_unavailable` when it is off;
 - sharing / files: `POST /open/file`, `POST /open/folder`, `POST /open/share`, `POST /share/text`,
   `POST /export`, `native share`, `native share-text`, `native open-file|open-folder`;
-- media, TTS, notifications: `POST /media/play`, `POST /media/pause`, `POST /media/resume`,
-  `POST /media/stop`, `GET /media/status`, `say`, `notify`, `POST /notify`, `POST /say`,
+- media, notifications: `POST /media/play`, `POST /media/pause`, `POST /media/resume`,
+  `POST /media/stop`, `GET /media/status`, `notify`, `POST /notify`,
   `POST /overlay` (progress overlay; it may fall back to an a11y window but does not require it);
 - app/engine control: `GET /status`, `GET /settings`, `GET /apps`, `GET /process`, `GET /diag`,
-  `GET /plugin/list`, `POST /plugin/install`, `POST /engine/restart`, `/pty/*`, `/runtime/*`,
+  `POST /engine/restart`, `/pty/*`,
   `native status|settings|set`, `dsh-update`;
 - our own window: `GET /app-screenshot` (`appshot` / `dsh-mobile appshot`, PixelCopy - no a11y,
   no CDP);
@@ -779,19 +759,19 @@ Never need it (keep working; never ask the user to enable accessibility for them
 #### When it is off: degrade per capability, never globally
 
 1. **Do the ordinary part first.** Launching the app, opening a URL/file, sharing, playing media,
-   notifying, TTS and reading our own UI all keep working - do not stall the whole task or report
+   notifying and reading our own UI all keep working - do not stall the whole task or report
    "blocked" because accessibility is off.
 2. **For the a11y-dependent step, do one of two things**: (a) ask the user to enable
    `DSH Mobile Helper (optional)` / zh `DSH Mobile 辅助（可选）` (offer `POST /a11y/enable` or
    `native open accessibility-settings`; apps cannot enable it themselves), or (b) route around it - ask the user to do the tap/read
    themselves and report back, use `POST /launch` + `POST /wait-app com.termux` for the app
-   hand-off, `GET /app-screenshot` for our own UI, `POST /notify`/`say` for output.
+   hand-off, `GET /app-screenshot` for our own UI, `POST /notify` for output.
 3. **Say which capability is missing.** Name the endpoint/command and what needs the service
    (e.g. "reading another app's screen needs accessibility; launching WeChat does not"). Never
    describe a plain capability as an Android limitation.
 4. **Do not retry a non-retryable a11y error, and do not re-probe before every action.** One
    `GET /status` at the start of a UI task is enough; the classification above and the details in
-   `$DSH_HOME/DSH-MOBILE.md` is on disk; the a11y classification table is `docs/A11Y-SCOPE.md` in the fork repo (github.com/hazukieq/DSH-Mobile-with-Termux).
+   `$DSH_HOME/DSH-MOBILE.md` is on disk; the a11y classification table is `docs A11Y-SCOPE` (bundled with the app).
 
 **Anti-fraud-guarded apps: the default answer is NO.**
 WeChat（微信）/ QQ / banking and financial apps run real-time device-integrity checks (accessibility detection, gesture histograms, root detection): automating them gets accounts **banned**, sometimes permanently, and a mistimed tap can move money. Douyin（抖音）/ 小红书 and heavy-DRM apps are nearly as hostile. Refuse by default; for financial apps it is a flat no. If the user insists after you state the ban risk in one plain sentence — and only then — they must be watching live (never unattended), and the ban, account loss and any ToS violation are **theirs**; say that out loud before starting. Never help make injected input undetectable — that crosses from automation into fraud.
@@ -805,7 +785,7 @@ before deep app work. Quick map:
 - `$PREFIX` = `<files>/usr` (Termux bootstrap; adapted engine at
   `$PREFIX/lib/node_modules/@deepseek-ai/dsh`). `$DSH_HOME` = `<files>/dsh-home`
   (profiles, sessions, workspaces, AGENTS.md).
-- Native gates already on PATH: `notify`, `scr` (dump/tap/tap-text), `say`,
+- Native gates already on PATH: `notify`, `scr` (dump/tap/tap-text),
   `loop`, `fast`, `dsh-update`, `trash-cli`, `shot` (system screenshot), `appshot`
   (app-window screenshot), `record` (screen recording; deployed only in ROOT or SHIZUKU
   mode only), `native` (app control/debug: status, settings read/write, open native pages),
@@ -845,7 +825,7 @@ before deep app work. Quick map:
   "App UI map". On wide screens the engine uses the stock desktop WebUI (no mobile app bar).
   Read it before explaining the app to the user or automating it.
 - The rest of the native API (60+ endpoints: screen, screenshot, gesture, key, input, launch,
-  launch-intent, ocr, vision, memory, notif, plugin list/install, diag, pty, runtime) lives on
+  launch-intent, ocr, vision, memory, notif, plugin list/install, diag, pty) lives on
   `127.0.0.1:3083` and is reachable as
   `dsh-mobile bridge <GET|POST> <path> [json]` (it handles the bridge token). Never hand-roll
   an Android intent or a shell workaround when the bridge already exposes the capability.
@@ -889,12 +869,8 @@ Normal exit is final: 退出 from the notification or swiping the app away sets 
 `user_exited` flag; `EngineService.start()` and the accessibility keepalive skip while it is set.
 Only the user opening the app again clears it - never try to auto-start the engine after an exit.
 
-Node/pnpm on device: `dsh` is not on PATH - run
-`node "$PREFIX/lib/node_modules/@deepseek-ai/dsh/lib/bin.js" ...`; pnpm is not on PATH either,
-so use Corepack's entry `node "$PREFIX/lib/node_modules/corepack/dist/pnpm.js"` (or a
-`$HOME/bin/pnpm` wrapper) and prepend `$HOME/bin` to PATH for plugin installs. Never replace the
-bundled `$PREFIX/bin/node`; experimental bundles go through the WebUI `pluginManager` RPC, not
-pnpm.
+For Node and plugin tooling, use the current wrappers and backend rules in the
+"Node, pnpm and plugin tooling on the device" section above.
 
 ## Driving the WebUI correctly (CDP)
 
@@ -963,3 +939,20 @@ nal act '{"steps":[{"op":"scroll-node","direction":"forward","count":6}]}'   # f
 prefetch 回执里若出现 `overlay_occluded > 0`，说明有区域被自己的悬浮窗遮住：
 **先显式调用一次截图**（`GET /screenshot?save=1`（或终端 `shot --out …`））再读；显式截图会临时摘掉悬浮窗、
 拍完立即挂回，所以那张图是干净的，可以据此点击被遮挡区域。
+
+## Gesture completion and external browser scope
+
+For dynamic forms, first validate one action and its actual page movement/selected state.
+A swipe describes finger motion; it does not assert page movement. Use question boundaries,
+not a fixed pixel height, to associate repeated labels. Browser/system bars and the keyboard
+are outside the form target area. Reacquire targets after redraws, avoid toggle replays, and
+verify each completed section.
+
+`/act` waits for injected gesture completion; cancellation or timeout stops the batch.
+No `expect` means `verified:false`, `verificationPerformed:false`, `verifyHow:"none"`.
+Input completion does not establish that a checkbox is selected or that stale coordinates are valid.
+Standalone `/gesture` remains asynchronous.
+
+App CDP targets are DSH WebViews. Popup lifetime and external handoff depend on the host;
+`window.open()` returning an object is not proof that an external browser target exists.
+If cross-app work needs a disabled accessibility service, request user activation first.

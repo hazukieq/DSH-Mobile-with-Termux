@@ -48,6 +48,7 @@ soft keyboard / extra-keys bar / paste
 |---|---|
 | Esc / Tab / ^C / ^D / ^L / ^Z / Home / End / PgUp / PgDn / arrows | extra-keys bar at the bottom (horizontally scrollable) |
 | Font size ± | menu ⋮ → Font size ± (8–26 sp, persisted) |
+| Pinch to zoom | two-finger pinch inside the terminal (8–26 sp; one `resize()` and a persisted preference when the gesture ends) |
 | Copy all output | menu ⋮ → Copy all output (scrollback + current screen, trailing blank lines collapsed) |
 | Paste | menu ⋮ → Paste (system clipboard, bypasses the IME) |
 | Scroll back | swipe **down** to see older output, swipe **up** to return to newer output; while scrolled back the top-right shows `↓ lines` |
@@ -56,6 +57,12 @@ soft keyboard / extra-keys bar / paste
 
 - **Back key / top-bar ←**: while scrolled back, it returns to the bottom first; a second
   press exits the terminal.
+- **Physical Esc**: writes `0x1B` to the shell/full-screen program (leave insert mode in
+  vim/less, quit fzf) and **never closes the terminal page**. Some ROMs (vivo OriginOS smart
+  keyboard, where Esc is documented as a one-key "back") deliver the physical Esc as `BACK`;
+  the app recognises a BACK that comes from a keyboard device and treats it as Esc too.
+  Exit the page with the top-bar ← or the navigation back gesture (system-injected BACK,
+  unchanged behaviour).
 - **Soft keyboard**: while the keyboard is open the system consumes the back key once to
   dismiss it (same as system terminals); the second press is handled by the app.
 - **Input**: the IME goes through `commitText`; hardware keyboards and
@@ -182,7 +189,7 @@ A runtime.zip is not a hot-update engine tar.
 - `--manifest <URL-or-path>` overrides `DSH_ENGINE_MANIFEST`. Explicit sources never fall back
   to a different feed when unavailable or invalid.
 - `bash scripts/build-engine-closure.sh --download-base <asset-directory-URL> ...` generates
-  a tar and `<out>.manifest.json`; `bash scripts/build-engine-bundle.sh ...` also generates a feed.
+  a tar and `<out>.manifest.json`; `bash scripts/build-engine-layer.sh ...` also generates a feed.
   Upload the tar and manifest manually before using `pull`. See ENGINE-BUILD.md for the build workflow.
 
 
@@ -199,14 +206,14 @@ node-pty shim  ──HTTP──▶ AgentBridge /pty/{open,write,resize,kill,clos
 ```
 
 - **Shim**: `assets/runtime-overlay/lib/node_modules/node-pty/`, copied into the engine tree by
-  `EngineConfig.applyRuntimeOverlays()` on every engine start (idempotent; only when the target
+  `AndroidOverlay.applyRuntimeOverlays()` on every engine start (idempotent; only when the target
   is not a native node-pty). `spawn()` keeps **synchronous** semantics: a child node process
   performs one HTTP open and the parent waits with `execFileSync` (the engine reads
   `terminal.pid` immediately after spawn returns).
 - **Bridge**: one reader thread and one 512 KB ring buffer per session (absolute `seq`);
   `GET /pty/read?id&seq&timeout` long-polls for incremental bytes (base64); once the process
   exits the response carries `exit_code/signal`.
-- **Process inspector**: `EngineConfig.patchEngineForAndroid()` scans
+- **Process inspector**: `AndroidOverlay.patchEngineForAndroid()` scans
   `@deepseek-ai/dsh-subprocess-local/lib/*.js` by **content anchor** on engine start (the
   filename carries a content hash, so it cannot be hard-coded) and rewrites
   `if (platform === "linux")` to `linux || android`. Android has `/proc`, so the inspector
@@ -245,5 +252,5 @@ node-pty shim  ──HTTP──▶ AgentBridge /pty/{open,write,resize,kill,clos
 | Garbled output | make sure `TERM=xterm-256color` (injected by the app) |
 | `pkg` / `apt`: not found | the bootstrap has not finished extracting; retry later and check `$PREFIX/bin/apt` |
 | WebUI sidebar: `terminal inspection is unsupported on platform android` | the engine patch did not apply: restart the engine and confirm the runtime version |
-| WebUI sidebar: `node-pty unavailable in this Android build` | the overlay was not applied: restart the engine so `applyRuntimeOverlays()` runs again |
+| WebUI sidebar: `node-pty unavailable in this Android build` | the adapter did not deploy; restart and inspect the runtime overlay log |
 | `dsh-update check` shows `feed: unavailable` | this repository has no adapted engine bundle for that dsh version yet; wait for an adapted bundle or upgrade with an APK that contains the new engine |

@@ -1,0 +1,12 @@
+{
+  "releaseApkSha256": "3312a98df4a72740618fd2e5410576e9cb65dd235c1d0dfc6b585c0fd6c3e8ec",
+  "emulatorX86ApkSha256": "d17f65d3d5fa624483122c164ff062d3d175f302eff08d8e7c5a76b9e32381cf",
+  "jvm": {
+    "tests": 44,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "defaultReleaseAbi": "arm64-v8a",
+  "testFixtureBundledInRelease": false
+}

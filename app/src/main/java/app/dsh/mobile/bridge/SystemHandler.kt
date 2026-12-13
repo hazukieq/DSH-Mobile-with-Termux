@@ -3,7 +3,6 @@ package app.dsh.mobile.bridge
 import app.dsh.mobile.engine.AgentBridge
 import app.dsh.mobile.engine.*
 
-import app.dsh.mobile.bridge.RuntimeHandler
 import app.dsh.mobile.bridge.PtyHandler
 import app.dsh.mobile.bridge.BridgeSupport
 import app.dsh.mobile.ProgressHub
@@ -212,95 +211,15 @@ internal class SystemHandler(private val bridge: AgentBridge) {
             .put("hint", "poll GET /local/status").toString()
     }
 
-   fun daemonStatus(): Pair<Int, String> {
-        val tasks = java.io.File(dshHome(), "tasks")
-        val out = org.json.JSONObject()
-        val arr = org.json.JSONArray()
-        tasks.listFiles()?.filter { it.name.endsWith(".json") }?.forEach { f ->
-            runCatching {
-                val o = org.json.JSONObject(f.readText())
-                val st = o.optString("status")
-                if (st == "running" || st == "queued" || o.optBoolean("needsHelp", false)) {
-                    arr.put(org.json.JSONObject().apply {
-                        put("id", o.optString("id", f.nameWithoutExtension))
-                        put("status", st)
-                        put("needsHelp", o.optBoolean("needsHelp", false))
-                        put("goal", o.optString("goal", "").take(60))
-                        put("rounds", o.optJSONArray("history")?.length() ?: 0)
-                    })
-                }
-            }
-        }
-        out.put("active", arr.length() > 0)
-        out.put("tasks", arr)
-        return 200 to out.toString()
-    }
-
-   fun daemonStop(): Pair<Int, String> {
-        val tasks = java.io.File(dshHome(), "tasks")
-        var stopped = 0
-        tasks.listFiles()?.filter { it.name.endsWith(".json") }?.forEach { f ->
-            runCatching {
-                val o = org.json.JSONObject(f.readText())
-                if (o.optString("status") == "running") {
-                    o.put("stopRequested", true)
-                    f.writeText(o.toString())
-                    java.io.File(tasks, o.optString("id", f.nameWithoutExtension) + ".stop")
-                        .writeText("stop")
-                    stopped++
-                }
-            }
-        }
-        return 200 to """{"ok":true,"stopped":$stopped}"""
-    }
-
-   fun pluginList(): Pair<Int, String> {
-        val list = runCatching { PluginCenter.list() }.getOrDefault(emptyList())
-        val arr = org.json.JSONArray()
-        list.forEach { p ->
-            arr.put(
-                JSONObject().apply {
-                    put("id", p.id); put("package", p.pkg)
-                    put("desc", p.desc); put("repo", p.repo)
-                },
-            )
-        }
-        return 200 to arr.toString()
-    }
-
-   fun pluginInstall(body: String): Pair<Int, String> {
-        val pkg = runCatching { JSONObject(body).optString("package") }
-            .getOrDefault("").trim()
-        if (pkg.isBlank()) return 400 to """{"ok":false,"error":"field 'package' required"}"""
-        val ctx = bridge.shotCtx ?: return 503 to """{"ok":false,"error":"app context not ready"}"""
-        PluginCenter.install(ctx, pkg) { ok, msg ->
-            runCatching {
-                bridge.notify(
-                    ctx,
-                    JSONObject().apply {
-                        put("title", if (ok) "Plugin installed" else "Plugin install failed")
-                        put("body", "$pkg — ${msg.take(120)}")
-                    }.toString(),
-                )
-            }
-        }
-        return 202 to """{"ok":true,"started":true,"package":"$pkg"}"""
-    }
-
    fun settingsGet(): Pair<Int, String> {
         val ctx = bridge.shotCtx ?: return 503 to """{"ok":false,"error":"app context not ready"}"""
         val ui = ctx.getSharedPreferences(DshApp.PREFS_UI, android.content.Context.MODE_PRIVATE)
         val out = JSONObject()
             .put("page_scale", ui.getInt("page_scale", 90))
             .put("orientation", OrientationPrefs.get(ctx).key)
-            .put("lan_web_access", ui.getBoolean(DshApp.KEY_LAN_WEB, false))
-            .put("lan_web_password_set", (ui.getString("lan_web_password", "") ?: "").isNotBlank())
-            .put("a11y_max_provider", ui.getString(DshApp.KEY_A11Y_MAX_PROVIDER, "") ?: "")
             .put("priv_mode", Privilege.getMode(ctx).name.lowercase())
             .put("writable_keys", JSONObject().put("page_scale", "int 50..120")
                 .put("orientation", "portrait|landscape|auto")
-                .put("lan_web_access", "boolean")
-                .put("a11y_max_provider", "credential ref string")
                 .put("priv_mode", "normal|shizuku|root (restarts engine)"))
         return 200 to JSONObject().put("ok", true).put("settings", out).toString()
     }
@@ -339,17 +258,6 @@ internal class SystemHandler(private val bridge: AgentBridge) {
                         }
                         applied.put("orientation=$v")
                     } else errors.put("orientation must be portrait|landscape|auto")
-                }
-                "lan_web_access" -> {
-                    val v = set.optBoolean(key, false)
-                    DshApp.setLanWebEnabled(ctx, v)
-                    if (v) DshApp.lanWebPassword(ctx)
-                    applied.put("lan_web_access=$v")
-                    restartRequired = true
-                }
-                "a11y_max_provider" -> {
-                    ui.putString(DshApp.KEY_A11Y_MAX_PROVIDER, set.optString(key))
-                    applied.put("a11y_max_provider")
                 }
                 "priv_mode" -> {
                     val v = set.optString(key).lowercase()

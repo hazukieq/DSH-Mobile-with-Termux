@@ -110,8 +110,6 @@ object Framer {
         synchronized(lock) { prev = null }
     }
 
-    fun hasBaseline(): Boolean = synchronized(lock) { prev != null }
-
     // ---------------- 内部实现 ----------------
 
     /**

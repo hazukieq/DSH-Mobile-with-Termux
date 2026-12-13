@@ -258,13 +258,9 @@ class TerminalEmulator(initialRows: Int, initialCols: Int) {
     val wrapPending: Boolean get() = synchronized(lock) { wrapPendingFlag }
 
     val cursorKeysApplication: Boolean get() = cursorKeysAppOn
-    val keypadApplication: Boolean get() = keypadAppOn
-    val bracketedPaste: Boolean get() = bracketedPasteOn
     val cursorShape: Int get() = cursorShapeCode
     val alternateScreen: Boolean get() = altActive
 
-    val atBottom: Boolean get() = synchronized(lock) { viewTop >= maxTopLocked() }
-    val maxViewportTopRow: Int get() = synchronized(lock) { maxTopLocked() }
 
     /** 渲染用一致快照（rows/cols/topRow/光标一次取齐） */
     class Snapshot internal constructor(

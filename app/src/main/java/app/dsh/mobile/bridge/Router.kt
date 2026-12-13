@@ -1,6 +1,5 @@
 package app.dsh.mobile.bridge
 
-import app.dsh.mobile.bridge.RuntimeHandler
 import app.dsh.mobile.bridge.PtyHandler
 import app.dsh.mobile.bridge.BridgeSupport
 import app.dsh.mobile.bridge.ScreenHandler
@@ -142,8 +141,6 @@ internal class Router(private val bridge: AgentBridge) {
                 200 to """{"ok":true,"cleared":true}"""
             }
             method == "POST" && path == "/local/ensure" -> system.localEnsure(ctx, query)
-            method == "GET" && path == "/daemon/status" -> system.daemonStatus()
-            method == "POST" && path == "/daemon/stop" -> system.daemonStop()
             method == "POST" && path == "/tap" -> action.tap(body)
             method == "GET" && path == "/screenshot" -> screen.screenshot(query)
             method == "GET" && path == "/calib" -> screen.calib(ctx, query)
@@ -196,15 +193,7 @@ internal class Router(private val bridge: AgentBridge) {
             method == "POST" && path == "/wait-text" -> action.wait(body, "wait-text")
             method == "POST" && path == "/scroll-edge" -> action.scrollEdge(body)
             method == "GET" && path == "/notif" -> appHandler.notif()
-            method == "GET" && path == "/plugin/list" -> system.pluginList()
-            method == "POST" && path == "/plugin/install" -> system.pluginInstall(body)
             method == "GET" && path == "/diag" -> system.diag(ctx)
-            method == "POST" && path == "/say" -> appHandler.say(ctx, body)
-            method == "GET" && path == "/say" -> appHandler.sayGet(ctx, query)
-            // 运行时热更新（2026-10-18）：门脚本 dsh-update 驱动的五个端点
-            method == "GET" && path == "/runtime/status" -> RuntimeHandler.status(ctx, query)
-            method == "GET" && path == "/runtime/feed" -> RuntimeHandler.feed(ctx, query)
-            method == "POST" && path == "/runtime/pull" -> RuntimeHandler.pull(ctx, body)
             // 引擎侧终端：dsh WebUI 侧边栏的 node-pty shim 通过这组端点用 App 的真 PTY
             method == "POST" && path == "/pty/open" -> PtyHandler.open(ctx, body)
             method == "POST" && path == "/pty/write" -> PtyHandler.write(body)
@@ -212,9 +201,6 @@ internal class Router(private val bridge: AgentBridge) {
             method == "POST" && path == "/pty/kill" -> PtyHandler.kill(body)
             method == "POST" && path == "/pty/close" -> PtyHandler.close(body)
             method == "GET" && path == "/pty/read" -> PtyHandler.read(query)
-            method == "POST" && path == "/runtime/stage" -> RuntimeHandler.stage(ctx, body)
-            method == "POST" && path == "/runtime/apply" -> RuntimeHandler.apply(ctx)
-            method == "POST" && path == "/runtime/rollback" -> RuntimeHandler.rollback(ctx)
             method == "POST" && path == "/engine/restart" -> appHandler.engineRestart(ctx, body)
             method == "POST" && path == "/a11y/enable" -> appHandler.a11yEnable(ctx)
             else -> 404 to """{"ok":false,"error":"unknown route"}"""

@@ -179,19 +179,6 @@ object Calib {
     }
 
     /**
-     * OCR 坐标 → 显示坐标。没有对应桶时原样返回（恒等），保证老行为不变。
-     */
-    fun mapX(ctx: Context, w: Int, h: Int, x: Float): Float {
-        val p = get(ctx, w, h) ?: return x
-        return p.sx * x + p.dx
-    }
-
-    fun mapY(ctx: Context, w: Int, h: Int, y: Float): Float {
-        val p = get(ctx, w, h) ?: return y
-        return p.sy * y + p.dy
-    }
-
-    /**
      * 就地校正一组 OCR 框。`w/h` 是这一组框所在的**截图像素尺寸**（不是显示尺寸）。
      *
      * @return 是否真的做了校正（false = 无参数 / 参数不产生位移）

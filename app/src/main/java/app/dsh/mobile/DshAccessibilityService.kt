@@ -1851,8 +1851,6 @@ class DshAccessibilityService : AccessibilityService() {
         fun isEnabled(): Boolean = isConnected()
 
         /** 是否支持手势注入（API 24+ 且服务已连接） */
-        fun canTap(): Boolean = instance != null && Build.VERSION.SDK_INT >= 24
-
         /** dumpScreen 的最大节点数（防超大界面卡顿） */
         private const val MAX_NODES = 200
 
@@ -1901,14 +1899,37 @@ class DshAccessibilityService : AccessibilityService() {
      * 且 /pick、/tap-id、/scroll-* 的坐标是在 handler 内部解析出来的 ——
      * 只有到真正调用 dispatchGesture 这一刻坐标才一定准确。
      */
+    private val completedGestureScope = ThreadLocal<Boolean>()
+    private val gestureOutcome = ThreadLocal<String>()
+
+    internal fun <T> withCompletedGestures(action: () -> T): T {
+        val previous = completedGestureScope.get()
+        completedGestureScope.set(true)
+        gestureOutcome.remove()
+        try { return action() }
+        finally {
+            if (previous == null) completedGestureScope.remove() else completedGestureScope.set(previous)
+        }
+    }
+
+    internal fun lastGestureOutcome(): String? = gestureOutcome.get()
+
     private fun dispatchGestureAvoided(
         gesture: GestureDescription,
         callback: GestureResultCallback? = null,
         handler: android.os.Handler? = null,
     ): Boolean {
+        val waitForCompletion = completedGestureScope.get() == true
+        if (waitForCompletion && gestureOutcome.get()?.let { it != "completed" } == true) return false
+        val mainThread = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+        if (waitForCompletion && mainThread) {
+            gestureOutcome.set("rejected-main-thread")
+            return false
+        }
+        val completion = if (waitForCompletion) GestureCompletion() else null
         val bounds = runCatching { gestureBounds(gesture) }.getOrNull()
         val lease = bounds?.let { StatusOverlay.beginOpsAvoidIfHit(it) }
-        if (lease == null) return dispatchGesture(gesture, callback, handler)
+        if (lease == null && completion == null) return dispatchGesture(gesture, callback, handler)
         val restoreDone = java.util.concurrent.atomic.AtomicBoolean(false)
         val restore = {
             if (restoreDone.compareAndSet(false, true)) {
@@ -1916,12 +1937,16 @@ class DshAccessibilityService : AccessibilityService() {
             }
         }
         val wrapped = object : GestureResultCallback() {
-            override fun onCompleted(g: GestureDescription?) { restore(); callback?.onCompleted(g) }
-            override fun onCancelled(g: GestureDescription?) { restore(); callback?.onCancelled(g) }
+            override fun onCompleted(g: GestureDescription?) {
+                restore(); completion?.finish(GestureCompletion.Outcome.COMPLETED); callback?.onCompleted(g)
+            }
+            override fun onCancelled(g: GestureDescription?) {
+                restore(); completion?.finish(GestureCompletion.Outcome.CANCELLED); callback?.onCancelled(g)
+            }
         }
         val main = android.os.Handler(android.os.Looper.getMainLooper())
         val dispatch = {
-            val ok = runCatching { dispatchGesture(gesture, wrapped, handler) }.getOrDefault(false)
+            val ok = runCatching { dispatchGesture(gesture, wrapped, if (completion != null) main else handler) }.getOrDefault(false)
             if (!ok) restore()
             else {
                 val duration = (0 until gesture.strokeCount).maxOf {
@@ -1941,13 +1966,24 @@ class DshAccessibilityService : AccessibilityService() {
             if (!queued) restore()
             return queued
         }
-        try { Thread.sleep(120L) }
-        catch (e: InterruptedException) {
-            restore()
-            Thread.currentThread().interrupt()
-            return false
+        if (lease != null) {
+            try { Thread.sleep(120L) }
+            catch (e: InterruptedException) {
+                restore()
+                gestureOutcome.set("interrupted")
+                Thread.currentThread().interrupt()
+                return false
+            }
         }
-        return dispatch()
+        val accepted = dispatch()
+        if (completion == null) return accepted
+        if (!accepted) completion.finish(GestureCompletion.Outcome.REJECTED)
+        val duration = (0 until gesture.strokeCount).maxOfOrNull {
+            gesture.getStroke(it).let { stroke -> stroke.startTime + stroke.duration }
+        } ?: 0L
+        val outcome = completion.await(duration + 2_000L)
+        gestureOutcome.set(outcome.name.lowercase())
+        return outcome == GestureCompletion.Outcome.COMPLETED
     }
 
     /** 一次注入所有 stroke 的边界并集（屏幕像素），用于判断是否压到悬浮窗。 */

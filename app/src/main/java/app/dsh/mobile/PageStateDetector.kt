@@ -125,9 +125,6 @@ object PageStateDetector {
         }
     }
 
-    fun isLoading(root: AccessibilityNodeInfo?, screenH: Int = 0): Boolean =
-        loadSignal(root, screenH) != LoadSignal.NONE
-
     /**
      * 等页面就绪（阻塞；请在 IO 线程调用）。
      * @param budgetMs 总预算（含加载等待）

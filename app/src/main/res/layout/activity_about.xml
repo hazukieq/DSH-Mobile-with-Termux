@@ -112,13 +112,6 @@
                     android:layout_marginVertical="14dp"
                     android:background="#14000000" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/about_author"
-                    android:textColor="#FF10141A"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
             </LinearLayout>
 
             <!-- 开源地址卡 -->

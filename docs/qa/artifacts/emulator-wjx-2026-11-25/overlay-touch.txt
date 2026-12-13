@@ -1,0 +1,4 @@
+PASS: outside long press 1, delivered 4000ms
+PASS: overlap long press 2, delivered 4000ms
+PASS: overlap long press 3, delivered 4000ms
+{"appUid": 10194, "privMode": "normal", "passed": 3}

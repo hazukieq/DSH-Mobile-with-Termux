@@ -109,3 +109,61 @@ test('off mode never injects', async () => {
   assert.equal(await f.invoke({}), f.enter);
   assert.equal(await f.invoke({ step: 7 }), f.enter);
 });
+
+test('trigger recognises real tool-role capability receipts and preserves them as evidence', async () => {
+  const f = fixture({ mode: 'trigger' });
+  await f.invoke({});
+  const tool = { id: 'real-tool-1', role: 'tool', source: { kind: 'tool', callId: 'call-1' },
+    content: [{ type: 'text', text: '{"ok":false,"error":"a11y_off"}' }], isError: false };
+  const decision = { kind: 'enter', messages: [tool] };
+  const result = await f.invoke({ step: 2 }, decision);
+  assert.equal(result.messages[0], tool);
+  assert.match(result.messages[1].content[0].text, /不是外部浏览器替代通道/);
+  assert.equal(await f.invoke({ step: 2 }, decision), decision);
+  assert.equal(await f.invoke({ step: 3 }, decision), decision);
+});
+
+test('trigger handles tool errors, nested receipts and negative exit codes', async () => {
+  for (const [index, content, isError] of [
+    [0, '{"ok":true}', true],
+    [1, JSON.stringify({ stdout: '{"ok":false}' }), false],
+    [2, '{"exit_code":-9}', false],
+  ]) {
+    const f = fixture({ mode: 'trigger' });
+    await f.invoke({});
+    const tool = { id: `failed-${index}`, role: 'tool', source: { kind: 'tool' }, isError,
+      content: [{ type: 'text', text: content }] };
+    assert.equal((await f.invoke({ step: 2 }, { kind: 'enter', messages: [tool] })).messages.length, 2);
+  }
+});
+
+test('unchanged screen, unperformed verification and quoted user examples are not failed tool work', async () => {
+  for (const [text, role, kind] of [
+    ['{"changed":false}', 'tool', 'tool'],
+    ['{"ok":true,"verified":false,"verificationPerformed":false,"verifyHow":"none"}', 'tool', 'tool'],
+    ['{"ok":false,"error":"a11y_off"}', 'user', 'user'],
+  ]) {
+    const f = fixture({ mode: 'trigger' });
+    await f.invoke({});
+    const message = { id: kind === 'user' ? f.user.id : 'not-failure', role, source: { kind }, content: [{ type: 'text', text }] };
+    const decision = { kind: 'enter', messages: [message] };
+    assert.equal(await f.invoke({ step: 2 }, decision), decision);
+  }
+});
+
+test('trigger initial reminder is per turn even if no new user id is present', async () => {
+  const f = fixture({ mode: 'trigger' });
+  await f.invoke({});
+  assert.equal((await f.invoke({ turn: 2, step: 1 })).messages.length, 2);
+});
+
+test('replayed history does not alternate old failure reminders', async () => {
+  const f = fixture({ mode: 'trigger' });
+  await f.invoke({});
+  const failures = ['old-a', 'old-b'].map(id => ({ id, role: 'tool', source: { kind: 'tool' },
+    content: [{ type: 'text', text: '{"ok":false}' }] }));
+  const decision = { kind: 'enter', messages: failures };
+  assert.equal((await f.invoke({ step: 2 }, decision)).messages.length, 3);
+  assert.equal(await f.invoke({ step: 3 }, decision), decision);
+  assert.equal(await f.invoke({ step: 4 }, decision), decision);
+});

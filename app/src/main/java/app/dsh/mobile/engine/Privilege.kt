@@ -436,7 +436,7 @@ object Privilege {
      *
      * ⚠️ 必须**实际 open 一次**，不能只看 `canRead()`：权限位是 `000` 时属性检查
      * 的行为在 Android 各版本不一致，实测（模拟器，`.runtime-version` chmod 000）
-     * `canRead()` 检出不稳定，而真实影响是 `RuntimeInstaller` 读版本戳直接 EACCES。
+     * `canRead()` 检出不稳定，而真实影响是 启动安装器读版本戳直接 EACCES。
      * 用「能否打开」作为判据与真实故障完全对齐。
      *
      * 限深 + 限量：这是启动热路径，不能为了体检把 20 万文件的 runtime 全读一遍。
@@ -508,7 +508,7 @@ object Privilege {
             // （priv-mode / bridge-token / fast-mode）属主还是旧 uid + 权限 600 →
             // app 自己的 node 进程（新 uid）**读不了插件** → 引擎日志
             // `android-fast-mode: failed to import` / EACCES → 插件功能全哑。
-            // 实测症状：AI 找不到 fast_mode 工具、局域网代理进程起不来。
+            // 实测症状：AI 找不到 fast_mode 工具。
             val cmd = buildString {
                 append("chown -R ").append(uid).append(":").append(uid).append(' ')
                 append(homeQ).append(' ').append(engineQ).append(" 2>/dev/null; ")

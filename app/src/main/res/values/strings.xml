@@ -11,21 +11,13 @@
     <string name="status_healthy">Engine ready · http://127.0.0.1:3080</string>
     <string name="status_safe_mode">Safe mode: plugin configs quarantined, engine running with an empty config (workspaces and sessions unaffected)</string>
     <string name="status_backoff">Process exited unexpectedly, restarting in %1$d s (attempt %2$d)</string>
-    <string name="status_backoff_hint">Engine exited: %1$s - restarting in %2$d s (attempt #%3$d)</string>
     <string name="status_failed">Start failed: %1$s</string>
     <string name="btn_restart">Restart</string>
     <string name="btn_start_engine">Start engine</string>
     <string name="btn_hide">Hide</string>
     <string name="btn_back">← Home</string>
     <string name="status_preview">Preview · 127.0.0.1:%1$d</string>
-    <string name="menu_title">Settings</string>
-    <string name="menu_landscape">Landscape mode</string>
-    <string name="menu_hide_toolbar">Hide toolbar</string>
-    <string name="menu_scale">Page zoom</string>
     <string name="scale_title">Page zoom</string>
-    <string name="menu_priv">Permission mode</string>
-    <string name="menu_priv_title">Permission mode</string>
-    <string name="menu_accessibility">Screen tap (accessibility)</string>
     <string name="priv_normal">Normal</string>
     <string name="priv_shizuku">Shizuku</string>
     <string name="priv_root">Root</string>
@@ -51,7 +43,6 @@
     <string name="ob_priv_shizuku_desc">The AI can run commands as adb (keep-alive / kill processes); the engine itself stays sandboxed</string>
     <string name="ob_priv_root">Root</string>
     <string name="ob_priv_root_desc">The whole engine starts as root with full-disk access (high risk)</string>
-    <string name="ob_cap_root_checking">Checking…</string>
     <string name="ob_cap_root_present">✔ Root (su) detected</string>
     <string name="ob_cap_root_absent">⚠ Root (su) not detected — Root mode won\'t be able to elevate the engine</string>
     <string name="ob_priv_root_gray_hint">No su found, Root mode is unavailable</string>
@@ -104,62 +95,11 @@
     <string name="setting_about_sub">DSH Mobile · version %1$s</string>
 
     <!-- Extension Center (v1.2.0): red = not downloaded, yellow = downloaded but inactive, green = activated -->
-    <string name="settings_section_ext">Extensions</string>
-    <!-- v1.2.113：社区插件中心 -->
-    <string name="setting_ext">Extension Center</string>
-    <string name="setting_ext_sub">Download Python, Git, JDK and other environments — activated ones merge into the engine</string>
-    <string name="setting_ext_active_count">%1$d activated</string>
-    <string name="ext_title">Extension Center</string>
-    <string name="ext_subtitle">%1$s device · %2$d of %3$d activated</string>
-    <string name="ext_state_none">Not downloaded</string>
-    <string name="ext_state_downloaded">Downloaded · not activated</string>
-    <string name="ext_state_activated">Activated</string>
-    <string name="ext_action_download">Download</string>
-    <string name="ext_action_activate">Activate</string>
-    <string name="ext_action_deactivate">Deactivate</string>
-    <string name="ext_activate_toast">Activated · restart the engine to apply</string>
-    <string name="ext_deactivate_toast">Deactivated · restart the engine to apply</string>
-    <string name="ext_download_failed">Download failed: %1$s</string>
-    <string name="ext_download_start">Downloading %1$s …</string>
-    <string name="ext_uninstall_title">Uninstall extension</string>
-    <string name="ext_uninstall_msg">Remove %1$s and all of its state markers? If the engine is using this environment, it will restart automatically.</string>
-    <string name="ext_dialog_uninstall">Uninstall</string>
-    <string name="ext_reinstall_title">Reinstall extension</string>
-    <string name="ext_reinstall_msg">Re-download and overwrite %1$s (%2$s).\n\nUse this when the payload is missing or the install is incomplete: it is downloaded again and the existing contents are wiped and rebuilt.</string>
-    <string name="ext_dialog_reinstall">Reinstall</string>
-    <string name="ext_reinstall_start">Reinstalling %1$s …</string>
-    <string name="ext_more_cd">More actions</string>
-    <string name="ext_tool_check">Check all</string>
-    <string name="ext_tool_install_all">Install all</string>
-    <string name="ext_tool_repair">Repair</string>
-    <string name="ext_check_title">Extension health check</string>
-    <string name="ext_check_all_ok">%1$d extension(s) installed, all healthy ✓</string>
-    <string name="ext_check_summary">%1$d installed: %2$d healthy, %3$d broken
-
-%4$s</string>
-    <string name="ext_check_none">No extensions installed yet</string>
-    <string name="ext_install_all_title">Install all extensions</string>
-    <string name="ext_install_all_msg">This downloads and installs %1$d extension(s) that aren\'t installed yet (including their dependency closures; total size varies per extension).
-
-Installation runs in the background — you can leave this page. New extensions enter PATH after an engine restart.</string>
-    <string name="ext_install_all_go">Start installing</string>
-    <string name="ext_install_all_none">Nothing to install — everything is already installed</string>
-    <string name="ext_install_all_started">Queued %1$d extension(s); downloading in the background</string>
-    <string name="ext_repair_title">Repair broken extensions</string>
-    <string name="ext_repair_msg">%1$d broken extension(s) found:
-
-%2$s
-
-They will be re-downloaded and reinstalled (with dependency closures). If a "permission leftover" error appears, grant su once and retry.</string>
-    <string name="ext_repair_go">Repair</string>
-    <string name="ext_repair_none">No broken extensions detected ✓</string>
-    <string name="ext_repair_started">Queued repair for %1$d extension(s)</string>
-    <string name="ext_checking">Checking…</string>
+    <string name="settings_section_tools">Tools</string>
     <string name="engine_restarting">Restarting engine…</string>
 
     <!-- Permission mode dialog: suffix and dimmed hint for unavailable entries -->
     <string name="priv_pick_title">Permission mode</string>
-    <string name="priv_gray_hint">Unavailable right now (capability not ready)</string>
 
     <!-- About -->
     <string name="about_title">About</string>
@@ -167,7 +107,6 @@ They will be re-downloaded and reinstalled (with dependency closures). If a "per
     <string name="about_version">Version %1$s</string>
     <string name="about_intro">DSH Mobile is an Android shell for DeepSeek Harness (DSH): the full agent engine runs inside a stock Termux prefix, with terminal, file tools and accessibility automation built in. No server needed; sessions and credentials stay on device.</string>
     <string name="about_based">Engine %1$s · upstream DeepSeek Harness (dsh) · MIT</string>
-    <string name="about_author">Original author Soodok · maintained by hazukieq</string>
     <string name="about_open_source">Source code</string>
     <string name="about_repo">github.com/hazukieq/DSH-Mobile-with-Termux</string>
     <string name="about_copied">Repo URL copied</string>
@@ -179,12 +118,6 @@ They will be re-downloaded and reinstalled (with dependency closures). If a "per
     <string name="about_update_failed">Check failed: %1$s</string>
     <string name="about_privacy_note">Privacy: engine, sessions, credentials and chat history stay on device. Network is used only when you run a web search or configure a cloud model API. No telemetry, analytics or tracking.</string>
     <string name="setting_access_open_failed">Could not open accessibility settings</string>
-    <string name="ext_repo_line">Termux repo · %1$s</string>
-    <string name="ext_state_installing">Installing…</string>
-    <string name="ext_state_pending_restart">Activated · restart engine to apply</string>
-    <string name="ext_downloading_pct">%1$s · downloading %2$d%%</string>
-    <string name="ext_download_done">%1$s downloaded — activate it below</string>
-    <string name="ext_unknown_error">Unknown error</string>
     <string name="app_language">App language</string>
     <string name="webview_gate_title">WebView needs an update</string>
     <string name="webview_gate_body">The browser engine on this device (Chrome %1$s) is too old for this app: the AI interface requires Chrome %2$d+ and cannot be polyfilled at the syntax level. The page would render blank.
@@ -194,22 +127,16 @@ Update the Android System WebView from your app store, then reopen this app.
 You can still continue without updating, but the interface will not display.</string>
     <string name="webview_gate_update">How to update</string>
     <string name="webview_gate_continue">Continue anyway</string>
-    <string name="ticker_working">Working…</string>
     <string name="app_language_sub">Display language of the app UI (the WebUI follows the system)</string>
     <string name="app_language_sub_current">Display language · current: %1$s</string>
     <string name="lang_zh">Chinese</string>
     <string name="lang_en">English</string>
     <string name="lang_de">German</string>
-    <string name="lang_changed">Language changed</string>
     <string name="ob_lang_label">Language</string>
     <string name="setting_storage">All files access</string>
     <string name="setting_storage_sub">Lets the AI create and read/write files in shared storage (Download / Documents)</string>
     <string name="storage_granted">Granted</string>
     <string name="storage_denied">Not granted · tap to enable</string>
-    <string name="setting_tts">Text-to-speech (TTS)</string>
-    <string name="setting_tts_sub">The agent\'s say reads aloud via system TTS · tap to play a test and see engine status</string>
-    <string name="tts_missing">No TTS engine on device</string>
-    <string name="tts_engines">Engines ×%1$d</string>
     <string name="setting_notif">Notifications</string>
     <string name="setting_notif_sub">Task-completion push (Android 13+)</string>
     <string name="notif_granted">Granted</string>
@@ -218,14 +145,10 @@ You can still continue without updating, but the interface will not display.</st
     <!-- Generic on/off value labels for settings rows -->
     <string name="state_on">On</string>
     <string name="state_off">Off</string>
-    <!-- Text handed to the system TTS engine when the user taps the TTS row -->
-    <string name="tts_test_text">Text-to-speech test</string>
     <string name="access_enabled_toast">Screen tap (accessibility): On</string>
     <string name="error_restart_failed_streak">Failed to start %1$d times in a row — automatic restarts stopped</string>
     <string name="error_root_no_su">Root mode is selected, but no usable su binary was found (the device may not be rooted)</string>
     <string name="error_shizuku_binder">Shizuku binder unavailable (server not running, or not granted)</string>
-    <string name="error_runtime_no_source">Neither assets/runtime.zip nor a download URL is configured</string>
-    <string name="error_runtime_no_space">Not enough free space to install the runtime: need about %1$s MB, only %2$s MB available. Free up storage and try again.</string>
     <!-- v1.2.104：能力桥 bind 失败时主动告知（旧实现静默，现场被误判成"无障碍没开"）-->
     <string name="bridge_down_title">Capability bridge failed to start</string>
     <string name="bridge_down_body">Port %1$d is already in use (holder: %2$s). notify / screen control stay unavailable until the app restarts.</string>
@@ -234,7 +157,6 @@ You can still continue without updating, but the interface will not display.</st
     <string name="notif_channel_agent">Agent task notifications</string>
     <string name="notif_a11y_active_title">DSH is operating the device</string>
     <string name="notif_a11y_active_text">Step %1$d · %2$s</string>
-    <string name="notif_a11y_open_app">Open app</string>
     <string name="notif_a11y_op_tap">tapping</string>
     <string name="notif_a11y_op_swipe">swiping</string>
     <string name="notif_a11y_op_scroll">scrolling</string>
@@ -243,67 +165,21 @@ You can still continue without updating, but the interface will not display.</st
     <string name="notif_a11y_op_launch">opening an app</string>
     <string name="notif_a11y_op_loop">running a sequence</string>
     <string name="notif_a11y_op_other">operating</string>
-    <string name="notif_lan_title">LAN WebUI is on</string>
-    <string name="notif_lan_text">%1$s · tap Stop to turn it off</string>
-    <string name="notif_lan_action_off">Stop</string>
-    <string name="notif_lan_channel">LAN WebUI</string>
     <string name="notif_agent_prefix">Agent · %1$s: %2$s</string>
     <string name="notif_turn_done_title">Conversation finished</string>
     <string name="notif_turn_done_body">The AI finished its reply (session %1$s…)</string>
     <string name="overlay_idle">Idle</string>
-    <string name="overlay_working">Working · %1$s</string>
-    <string name="overlay_turn_done">Conversation finished</string>
-    <string name="overlay_speak_now">Speak now</string>
-        <string name="tts_voice_xiaoxiao">Xiaoxiao · female (recommended)</string>
-    <string name="tts_voice_yunxi">Yunxi · male</string>
-    <string name="tts_voice_xiaoyi">Xiaoyi · female</string>
-    <string name="tts_voice_yunjian">Yunjian · male (calm)</string>
 
     <!-- 主卡片：我们的识别服务 -->
 
     <!-- 教程：四步 -->
-
-
-
-        
-    
-    <string name="tts_voice_xiaobei">Xiaobei · northeastern accent</string>
-    <string name="tts_voice_xiaoni">Xiaoni · shaanxi accent</string>
-<string name="cloud_tts_title">Cloud text-to-speech</string>
-    <string name="cloud_tts_desc">Neural voices from your own TTS server (edge-tts). Falls back to the system engine when unreachable.</string>
-    <string name="cloud_tts_endpoint">Service URL</string>
-    <string name="cloud_tts_endpoint_hint">http://your-host/tts</string>
-    <string name="cloud_tts_hint">Leave empty to keep using the system TTS engine</string>
-    <string name="cloud_tts_token">Access token</string>
-    <string name="cloud_tts_voice">Voice</string>
-    <string name="cloud_tts_rate">Rate</string>
-    <string name="cloud_tts_clear">Clear</string>
-    <string name="cloud_tts_test">Test</string>
-    <string name="cloud_tts_cleared">Cloud TTS config and cache cleared</string>
-    <string name="cloud_tts_need_endpoint">Enter the service URL first</string>
-    <string name="setting_cloud_tts">Cloud text-to-speech</string>
-    <string name="setting_cloud_tts_sub">Neural voices, falls back to system</string>
-    <string name="overlay_tts_done">Conversation finished</string>
     <string name="a11y_action_tap">Tap</string>
     <string name="a11y_action_input">Typing</string>
     <string name="a11y_action_swipe">Swipe</string>
     <string name="a11y_action_key">Navigation</string>
     <string name="a11y_action_screen">Reading screen</string>
-    <string name="error_engine_start">Engine start failed: %1$s</string>
 
     <string name="overlay_a11y_open">Open %1$s</string>
-        <string name="setting_lan_web">LAN access to WebUI</string>
-    <string name="setting_lan_web_sub">Let another device on this network use the WebUI. Off by default.</string>
-    <string name="lan_web_consent">This exposes the agent running on this phone — it can read/write files, run commands and control the screen — to every device on this network.\n\nOnly use it on a trusted network (e.g. home Wi-Fi). Anyone who reaches the address can control this phone until you turn this switch off.</string>
-    <string name="lan_dialog_title">LAN access enabled</string>
-    <string name="lan_dialog_code_label">Access code (tap to copy)</string>
-    <string name="lan_dialog_copied_code">Code %1$s copied</string>
-    <string name="lan_dialog_copied_host">Address copied</string>
-    <string name="lan_dialog_hint">Open the address on a device in the same network, then enter this code. The code is regenerated every time you turn this on.</string>
-    <string name="code_toast_fallback">Code %1$s copied</string>
-    <string name="code_copied_hint">Code copied</string>
-    <string name="code_copy">Copy</string>
-    <string name="code_copied_toast">Copied %1$s</string>
     <string name="splash_preparing">Preparing the runtime…</string>
     <string name="splash_starting">Starting the engine…</string>
     <string name="splash_loading">Loading the interface…</string>
@@ -333,32 +209,6 @@ You can still continue without updating, but the interface will not display.</st
     <string name="setting_terminal_sub">A real terminal in the agent\'s own environment (same PATH, same tools)</string>
 
     <!-- 运行时热更新（2026-10-18）：agent 用 dsh-update 门脚本换运行时，这里只做状态展示 -->
-    <string name="setting_runtime_update">Runtime update</string>
-    <string name="setting_runtime_update_sub">Hot-swap the agent runtime, no APK reinstall</string>
-    <string name="setting_runtime_ver_staged">%1$s · staged %2$s</string>
-    <string name="setting_runtime_ver_rollback">%1$s · rollback available</string>
-    <string name="setting_runtime_dialog_title">Runtime update</string>
-    <string name="setting_runtime_dialog_body">installed: %1$s
-dsh: %2$s
-source: %3$s
-staged: %4$s
-rollback: %5$s
-engine: %6$s</string>
-    <string name="setting_runtime_none">none</string>
-    <string name="setting_runtime_apply">Apply now</string>
-    <string name="setting_runtime_rollback_action">Roll back</string>
-    <string name="setting_runtime_started">Runtime update started; the engine will restart</string>
-    <string name="setting_runtime_rollback_started">Rollback started; the engine will restart</string>
-    <string name="setting_runtime_busy">Runtime busy: %1$s</string>
-    <string name="setting_runtime_source_assets">factory</string>
-    <string name="setting_runtime_source_external">hot update</string>
-    <string name="setting_runtime_check_update">Check dsh update</string>
-    <string name="setting_runtime_check_title">dsh version</string>
-    <string name="setting_runtime_check_body">installed dsh: %1$s\nnpm latest: %2$s\nruntime feed: %3$s\nabi: %4$s</string>
-    <string name="setting_runtime_checking">Checking dsh versions…</string>
-    <string name="setting_runtime_check_failed">Check failed: %1$s</string>
-    <string name="setting_runtime_pull">Pull and apply</string>
-    <string name="setting_runtime_pulling">Pulling dsh runtime…</string>
     <string name="setting_user_prompt">User instructions</string>
     <string name="setting_user_prompt_sub">Add your own standing instructions on top of the built-in environment guide</string>
     <string name="user_prompt_intro">These instructions are appended after the app-managed environment guide and apply to every new session. The app never overwrites what you write here, and upgrades keep it as-is. You can also ask the AI to write here for you.</string>
@@ -366,7 +216,6 @@ engine: %6$s</string>
     <string name="user_prompt_save">Save</string>
     <string name="user_prompt_saved">Saved; takes effect in new sessions</string>
     <string name="user_prompt_path">Stored in the user section of AGENTS.md (app-managed file, your text is never overwritten)</string>
-    <string name="error_runtime_arch_mismatch">This build contains a runtime for a different CPU architecture and cannot run on this device. Please install the correct APK (arm64-v8a for phones).</string>
     <string name="status_plugin_recovered">Recovered: disabled broken plugin %1$s · engine ready</string>
     <string name="terminal_exit_confirm_title">Terminal closed</string>
     <string name="terminal_exit_confirm_message">No terminal tabs left. Exit the app?</string>
@@ -401,9 +250,7 @@ engine: %6$s</string>
     <string name="progress_granted">Granted</string>
     <string name="progress_not_granted">Not granted</string>
     <string name="progress_preview_text">Sample progress: reading files, running a command…</string>
-    <string name="progress_enabled_hint">Keeps the current thinking / step visible after you leave the app.</string>
     <string name="progress_keepalive">Background survival</string>
-    <string name="progress_keepalive_hint">Ignore battery optimisations so the engine is less likely to be killed while you are away.</string>
     <string name="progress_keepalive_on">Allowed</string>
     <string name="progress_keepalive_off">Not allowed</string>
     <string name="progress_vendor_hint">Vendor background limits</string>

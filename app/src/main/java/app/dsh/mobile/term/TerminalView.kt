@@ -23,6 +23,7 @@ import android.view.inputmethod.InputMethodManager
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
+import kotlin.math.sqrt
 
 /**
  * 终端配色方案。`ansi` 是 16 色 ANSI 调色板（0-7 常规，8-15 亮色），
@@ -51,19 +52,6 @@ data class TerminalColorScheme(
                 0xFF61AFEF.toInt(), 0xFFC678DD.toInt(), 0xFF56B6C2.toInt(), 0xFFABB2BF.toInt(),
                 0xFF5C6370.toInt(), 0xFFFF7B86.toInt(), 0xFFB5E890.toInt(), 0xFFFFD68A.toInt(),
                 0xFF82CFFF.toInt(), 0xFFE39BE8.toInt(), 0xFF6FD3DE.toInt(), 0xFFF2F4F8.toInt(),
-            ),
-        )
-
-        /** 浅色（户外/强光） */
-        val LIGHT: TerminalColorScheme = TerminalColorScheme(
-            bg = 0xFFF7F9FC.toInt(),
-            fg = 0xFF1B2430.toInt(),
-            cursor = 0xFF0B63A8.toInt(),
-            ansi = intArrayOf(
-                0xFF24292F.toInt(), 0xFFCF222E.toInt(), 0xFF116329.toInt(), 0xFF7A5D00.toInt(),
-                0xFF0550AE.toInt(), 0xFF8250DF.toInt(), 0xFF0E7C86.toInt(), 0xFF6E7781.toInt(),
-                0xFF57606A.toInt(), 0xFFA40E26.toInt(), 0xFF1A7F37.toInt(), 0xFF9A6700.toInt(),
-                0xFF0969DA.toInt(), 0xFFA475F9.toInt(), 0xFF1B7C83.toInt(), 0xFF8C959F.toInt(),
             ),
         )
     }
@@ -133,19 +121,37 @@ class TerminalView @JvmOverloads constructor(
         }
     }
 
-    /** 字号（px）；Lead 用 SharedPreferences 持久化 */
-    var fontSizePx: Float = TypedValue.applyDimension(
+    /**
+     * 字号（px）；Lead 用 SharedPreferences 持久化。
+     *
+     * 双指缩放期间只改字号/重绘（**不动 PTY 行列**）：每帧 `resize()` 会给 shell 连发
+     * SIGWINCH，TUI 会一直重排、手势结束那一刻还可能把屏幕刷掉。缩放结束后由
+     * [finishPinch] 统一 `applySize(force = true)` 并回调 [onFontSizeCommitted]。
+     */
+    private var fontPx: Float = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_SP,
         DEFAULT_FONT_SP,
         resources.displayMetrics,
     )
-        set(value) {
-            if (field == value) return
-            field = value
-            updateMetrics()
-            applySize(force = true)
-            invalidate()
-        }
+
+    var fontSizePx: Float
+        get() = fontPx
+        set(value) = applyFontPx(value, resizePty = true)
+
+    /** 手势缩放结束 / 菜单改字号后回调，参数为最终 px（Lead 负责换算 sp 落盘） */
+    var onFontSizeCommitted: ((px: Float) -> Unit)? = null
+
+    private fun applyFontPx(px: Float, resizePty: Boolean) {
+        val clamped = px.coerceIn(minFontPx, maxFontPx)
+        if (fontPx == clamped) return
+        fontPx = clamped
+        updateMetrics()
+        if (resizePty) applySize(force = true)
+        invalidate()
+    }
+
+    private val minFontPx: Float get() = MIN_FONT_SP * resources.displayMetrics.scaledDensity
+    private val maxFontPx: Float get() = MAX_FONT_SP * resources.displayMetrics.scaledDensity
 
     /** 配色方案；切换时同步 ANSI 调色板（只影响后续输出，历史内容保留写入时的颜色） */
     var colorScheme: TerminalColorScheme = TerminalColorScheme.DARK
@@ -511,6 +517,14 @@ class TerminalView @JvmOverloads constructor(
     private var dragAccum = 0f
     private var dragging = false
 
+    // 双指缩放（v3.1-fix-3）：以「两指初始距离」为基准换算字号倍率
+    private var pinching = false
+    /** 缩放时第二根手指已经按下；本次手势内不再把单指位移当滚动 */
+    private var pinchConsumedTouch = false
+    private var pinchBaseSpan = 0f
+    private var pinchBasePx = 0f
+    private var pinchLastSpan = 0f
+
     /** 长按终端内容回调（供 TerminalActivity 弹菜单）。参数是触点坐标。 */
     var onLongPress: ((x: Float, y: Float) -> Unit)? = null
 
@@ -535,11 +549,39 @@ class TerminalView @JvmOverloads constructor(
                 dragAccum = 0f
                 wheelAccum = 0f
                 dragging = false
+                pinching = false
+                pinchConsumedTouch = false
                 removeCallbacks(longPressRunnable)
                 postDelayed(longPressRunnable, LONG_PRESS_MS)
                 return true
             }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                // 第二根手指落下 = 进入缩放：停掉长按与单指滚动，本次手势不再滚动
+                if (event.pointerCount >= 2) {
+                    pinching = true
+                    pinchConsumedTouch = true
+                    dragging = false
+                    wheelAccum = 0f
+                    dragAccum = 0f
+                    removeCallbacks(longPressRunnable)
+                    pinchBaseSpan = spanOf(event)
+                    pinchBasePx = fontPx
+                    Log.i(TAG_ZOOM, "pinch start span=$pinchBaseSpan px=$pinchBasePx " +
+                        "range=[$minFontPx,$maxFontPx]")
+                }
+                return true
+            }
             MotionEvent.ACTION_MOVE -> {
+                if (pinching) {
+                    val span = spanOf(event)
+                    pinchLastSpan = span
+                    applyFontPx(
+                        TerminalZoom.fontPxForPinch(pinchBasePx, pinchBaseSpan, span, minFontPx, maxFontPx),
+                        resizePty = false,
+                    )
+                    return true
+                }
+                if (pinchConsumedTouch) return true
                 // 手指**下滑** = 内容下移 = 看更早的输出；手指**上滑** = 看更新的输出。
                 //
                 // ⚠️ 2026-10-18 方向修正：emulator.scrollBy(+n) 是把 viewportTopRow
@@ -588,22 +630,53 @@ class TerminalView @JvmOverloads constructor(
                 }
                 return true
             }
+            MotionEvent.ACTION_POINTER_UP -> {
+                // 抬起一根手指后不足两指 = 缩放结束（剩余的最后一根手指不再触发滚动）
+                if (pinching && event.pointerCount - 1 < 2) finishPinch()
+                return true
+            }
             MotionEvent.ACTION_UP -> {
                 removeCallbacks(longPressRunnable)
+                finishPinch()
                 if (!dragging && !longPressFired) {
                     requestTerminalFocus()
                     performClick()
                 }
                 dragging = false
+                pinchConsumedTouch = false
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(longPressRunnable)
+                finishPinch()
                 dragging = false
+                pinchConsumedTouch = false
                 return true
             }
         }
         return super.onTouchEvent(event)
+    }
+
+    /** 两指间距（px）；单指返回 0 */
+    private fun spanOf(event: MotionEvent): Float {
+        if (event.pointerCount < 2) return 0f
+        val dx = event.getX(0) - event.getX(1)
+        val dy = event.getY(0) - event.getY(1)
+        return sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
+    }
+
+    /** 缩放收尾：此时才把新字号同步给 PTY（一次性 SIGWINCH），并持久化 */
+    private fun finishPinch() {
+        if (!pinching) return
+        pinching = false
+        applySize(force = true)
+        invalidate()
+        Log.i(
+            TAG_ZOOM,
+            "pinch end baseSpan=$pinchBaseSpan lastSpan=$pinchLastSpan px=$fontPx " +
+                "sp=${fontPx / resources.displayMetrics.scaledDensity}",
+        )
+        onFontSizeCommitted?.invoke(fontPx)
     }
 
     override fun performClick(): Boolean {
@@ -819,6 +892,12 @@ class TerminalView @JvmOverloads constructor(
                 return true
             }
         }
+        // 实体 ESC 一律写 0x1B（含被 ROM 报成 BACK 的实体 ESC，见 [TerminalKeys]）：
+        // 绝不能落到 Activity 的 onBackPressed —— 那正是「按 ESC 退出终端页」的 bug。
+        if (TerminalKeys.isPhysicalEscape(keyCode, event.source, event.deviceId)) {
+            if (event.repeatCount == 0) sendKey(KeyEvent.KEYCODE_ESCAPE)
+            return true
+        }
         if (keyCode == KeyEvent.KEYCODE_BACK) return super.onKeyDown(keyCode, event)
         if (isMappedKey(keyCode)) {
             sendKey(keyCode)
@@ -853,8 +932,23 @@ class TerminalView @JvmOverloads constructor(
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         // DOWN 已发送过序列：UP 只消费，避免系统提示音/重复发送
+        if (TerminalKeys.isPhysicalEscape(keyCode, event.source, event.deviceId)) return true
         if (keyCode != KeyEvent.KEYCODE_BACK && isMappedKey(keyCode)) return true
         return super.onKeyUp(keyCode, event)
+    }
+
+    /**
+     * 软键盘显示时，硬件按键会先经过 IME；`onKeyPreIme` 让我们在 IME 之前拿到它
+     * （v3.1-fix-3：Trime 等第三方输入法会自己吞掉 ESC，导致 e sc 到不了 PTY）。
+     */
+    override fun onKeyPreIme(keyCode: Int, event: KeyEvent): Boolean {
+        if (TerminalKeys.isPhysicalEscape(keyCode, event.source, event.deviceId)) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                sendKey(KeyEvent.KEYCODE_ESCAPE)
+            }
+            return true
+        }
+        return super.onKeyPreIme(keyCode, event)
     }
 
     // ------------------------------------------------------------------
@@ -1028,9 +1122,14 @@ class TerminalView @JvmOverloads constructor(
         invalidate()
     }
 
-    private companion object {
-        const val DEFAULT_FONT_SP = 13f
-        const val BLINK_MS = 500L
+    companion object {
+        /** 默认字号（sp）；终端页与 [TerminalActivity] 共用这一套边界 */
+        const val DEFAULT_FONT_SP = 11.5f
+        const val MIN_FONT_SP = 8f
+        const val MAX_FONT_SP = 26f
+
+        private const val BLINK_MS = 500L
+        private const val TAG_ZOOM = "TermZoom"
         const val ITALIC_SKEW = -0.25f
         const val DIM_FACTOR = 0.45f
         const val DELETE_DEDUPE_MS = 20L

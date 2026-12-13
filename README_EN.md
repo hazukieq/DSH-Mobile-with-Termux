@@ -25,7 +25,6 @@ the APK does not include a conversational large language model. Local OCR and op
 | Terminal and files | PTY terminal sharing the engine's Termux environment, `pkg` / `apt` package management, file handling and sharing |
 | Background progress | Floating ball/card, notifications, or no progress display; scrollable text, edge snapping, session and elapsed time |
 | Android integration | Open apps and links, share, play media, control volume, and hand APK installation to the system installer for confirmation |
-| LAN access | Optional LAN WebUI proxy with an access code, letting another device use the engine running on your phone |
 
 ## Get started
 
@@ -65,10 +64,9 @@ See [accessibility requirements](docs/A11Y-SCOPE.en.md) and [progress display](d
 ## Data and network
 
 The engine WebUI defaults to `127.0.0.1:3080`; the device bridge uses `127.0.0.1:3083` with request-token validation.
-LAN access is off by default and uses a separate proxy with an access code when enabled.
 
 Configuration and credentials live in app-private storage. Sessions and workspaces may be moved to shared storage.
-Model requests, search, web fetching, TTS, downloads, and plugin execution may use the network.
+Model requests, search, web fetching, downloads, and plugin execution may use the network.
 External data transmission depends on your configured services and tasks. Check actual private and external storage
 locations when backing up; a logical path alone does not tell you what survives uninstalling.
 
@@ -99,12 +97,12 @@ The [physical-device overlay report](docs/qa/overlay-physical-normal-report.md) 
 ## Documentation and credits
 
 Start with the [documentation index](docs/README.md), [phone control](docs/ACCESSIBILITY.en.md),
-[terminal](docs/TERMINAL_AND_LINUX.en.md), [overlay behavior](docs/OVERLAY.md), or [LAN WebUI](docs/LAN_WEBUI.en.md).
+[terminal](docs/TERMINAL_AND_LINUX.en.md), [overlay behavior](docs/OVERLAY.md).
 Some detailed development documents are in Chinese.
 
-Forked from [Soodok/Deepseek-Harness-Local-Android](https://github.com/Soodok/Deepseek-Harness-Local-Android),
-built on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) and [Termux](https://github.com/termux/termux-app),
-with ML Kit, PaddleOCR, ONNX Runtime, and other components.
+Built on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) and
+[Termux](https://github.com/termux/termux-app), with ML Kit, PaddleOCR, ONNX Runtime,
+and other components.
 
 Repository code is under the [MIT license](LICENSE), retaining the original copyright notices.
 Bundled runtimes, dependencies, and models retain their own licenses. See [credits and distribution notes](docs/CREDITS.md).

@@ -340,48 +340,57 @@ printf '%s\n' "{\"name\":\"@vscode/ripgrep-android-$NODE_ARCH\",\"version\":\"1.
 test -x "$RGP/bin/rg" || { echo "错误：ripgrep 平台包注入失败" >&2; exit 1; }
 echo "ripgrep 平台包注入 ok: @vscode/ripgrep-android-$NODE_ARCH/bin/rg"
 
-# [dsh-fs-local] Android SELinux 禁止普通 App 创建硬链接（link() → EACCES）。
-# write 工位 createIfAbsent 的原子发布走 fs.promises.link → 真机 EACCES。
+# [dsh-fs-local → dsh-util-file-operations] Android SELinux 禁止普通 App 创建硬链接
+# （link() → EACCES）。createIfAbsent 的原子发布原先在 dsh-fs-local，0.3.0 起移到
+# dsh-util-file-operations 的 publish（`(hooks.linkFile ?? fs.link)(tempPath, path)`）。
 # Android 分支改为 lstat 预检 + rename 原子发布，保留原 FS_NOT_OBSERVED /
-# FS_NOT_REGULAR_FILE 语义（同 build_runtime.py 真机验证过的实现）。
-FSL="$NM/@deepseek-ai/dsh-fs-local/lib/index.js"
+# FS_NOT_REGULAR_FILE 语义（沙箱内单引擎实例，lstat+rename 的竞态不可达）。
+FSL="$NM/@deepseek-ai/dsh-util-file-operations/lib/index.js"
+if [ -f "$FSL" ]; then
 node -e '
 const fs = require("fs");
 const p = process.argv[1];
 let s = fs.readFileSync(p, "utf8");
-const pat = /[ \t]*await linkFile\(tempPath, absolutePath\);/;
+const pat = /if \(options\.createIfAbsent === true\) try \{\s*await \(hooks\.linkFile \?\? fs\.link\)\(tempPath, path\);\s*\} catch \(error\) \{\s*await guardedCreateFailure\(error, path, display\);\s*\}/;
 if (!pat.test(s)) {
-  console.error("dsh-fs-local patch failed: linkFile call not found");
+  console.error("dsh-util-file-operations patch failed: createIfAbsent link call not found");
   process.exit(1);
 }
 const andr = [
-"\t\t\tif (process.platform === \"android\") {",
-"\t\t\t\t// Android SELinux forbids hard links (EACCES). Keep the",
-"\t\t\t\t// no-overwrite-create semantics with an lstat guard + atomic rename.",
-"\t\t\t\tlet existing;",
-"\t\t\t\ttry {",
-"\t\t\t\t\texisting = await inspectPublicationTarget(absolutePath);",
-"\t\t\t\t} catch (metadataError) {",
-"\t\t\t\t\tif (!isENOENT(metadataError) && !isENOTDIR(metadataError)) throw new FsError(`cannot write \"${createIfAbsent.displayPath}\": ${errorMessage(metadataError)}`, \"FS_IO_ERROR\", { cause: metadataError });",
-"\t\t\t\t}",
-"\t\t\t\tif (existing !== void 0) {",
-"\t\t\t\t\tif (!existing.isFile()) throw new FsError(`cannot write \"${createIfAbsent.displayPath}\": not a regular file`, \"FS_NOT_REGULAR_FILE\");",
-"\t\t\t\t\tthrow new FsError(`cannot overwrite existing \"${createIfAbsent.displayPath}\" without reading it first`, \"FS_NOT_OBSERVED\");",
-"\t\t\t\t}",
-"\t\t\t\tawait rename(tempPath, absolutePath);",
-"\t\t\t} else {",
-"\t\t\t\tawait linkFile(tempPath, absolutePath);",
-"\t\t\t}",
+"if (options.createIfAbsent === true) {",
+"\tif (process.platform === \"android\") {",
+"\t\t// [dsh-android] SELinux forbids hard links; lstat guard + atomic rename",
+"\t\t// keeps the no-overwrite-create semantics (single engine per sandbox).",
+"\t\tlet existing;",
+"\t\ttry {",
+"\t\t\texisting = await (hooks.inspectPublicationTarget ?? ((target) => fs.lstat(target, { bigint: true })))(path);",
+"\t\t} catch (metadataError) {",
+"\t\t\tif (!absent(metadataError)) throw metadataError;",
+"\t\t}",
+"\t\tif (existing !== void 0) {",
+"\t\t\tif (!existing.isFile()) throw fail(\"FS_NOT_REGULAR_FILE\", `cannot write \"${display}\": not a regular file`, existing);",
+"\t\t\tthrow fail(\"FS_NOT_OBSERVED\", `cannot overwrite existing \"${display}\" without reading it first`, existing);",
+"\t\t}",
+"\t\tawait fs.rename(tempPath, path);",
+"\t} else try {",
+"\t\tawait (hooks.linkFile ?? fs.link)(tempPath, path);",
+"\t} catch (error) {",
+"\t\tawait guardedCreateFailure(error, path, display);",
+"\t}",
+"}",
 ].join("\n");
 s = s.replace(pat, andr);
 fs.writeFileSync(p, s);
 const out = fs.readFileSync(p, "utf8");
-if (!out.includes("await rename(tempPath, absolutePath);")) {
-  console.error("dsh-fs-local patch failed: android branch not installed");
+if (!out.includes("SELinux forbids hard links; lstat guard + atomic rename")) {
+  console.error("dsh-util-file-operations patch failed: android branch not installed");
   process.exit(1);
 }
-console.log("dsh-fs-local patched ok: createIfAbsent -> lstat+rename");
+console.log("dsh-util-file-operations patched ok: createIfAbsent -> lstat+rename");
 ' "$FSL"
+else
+  echo "note: dsh-util-file-operations 不存在（上游结构变动？），跳过 createIfAbsent 补丁" >&2
+fi
 
 # ---- 3.7 SONAME 别名副本（真机 m1.5 事故：bash 报 CANNOT LINK libreadline.so.8）----
 # Android linker 按 NEEDED 里记录的 SONAME 精确文件名查找；deb 只带完整版本号

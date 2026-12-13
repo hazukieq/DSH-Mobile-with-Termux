@@ -1,0 +1,12 @@
+PASS: four sequential taps survive DOM replacement 1
+PASS: four sequential taps survive DOM replacement 2
+PASS: four sequential taps survive DOM replacement 3
+PASS: four sequential taps survive DOM replacement 4
+PASS: four sequential taps survive DOM replacement 5
+PASS: explicit expectation succeeds after gesture completion
+PASS: failed expectation with onFail:stop
+PASS: failed expectation with onFail:continue
+PASS: cancelled gesture stops batch even with onFail:continue
+PASS: finger-up swipe moves page toward later content
+PASS: node scroll reaches later content through /act primitive
+PASS: disabled accessibility returns capability error; independent status remains available

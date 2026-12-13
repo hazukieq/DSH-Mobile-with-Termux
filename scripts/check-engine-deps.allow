@@ -9,3 +9,8 @@
 # codex 子智能体：@openai/codex 是平台相关的 CLI（darwin/linux x64），Android 上没有可用构建，
 # 上游对移动端也是「不装 = 不可用」，不影响引擎启动。
 @deepseek-ai/dsh-subagent-codex	@openai/codex	codex CLI 无 Android 构建，缺失时仅该子智能体不可用
+# 0.3.0 新增的企业集成插件：依赖的是官方 CLI（与 codex 同类，只有桌面平台的发行包），
+# Android 闭包按 --omit=optional 不带；插件加载时不 import，缺失时仅该集成不可用。
+@deepseek-ai/dsh-feishu	@larksuite/cli	飞书 CLI 为桌面平台产物，缺失时仅飞书集成不可用
+@deepseek-ai/dsh-tencent-meeting	@tencentcloud/tmeet	腾讯会议 CLI 为桌面平台产物，缺失时仅该集成不可用
+@deepseek-ai/dsh-wecom	@wecom/cli	企微 CLI 为桌面平台产物，缺失时仅企微集成不可用

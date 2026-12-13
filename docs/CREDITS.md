@@ -14,7 +14,6 @@ DSH Mobile 站在一批开源项目上。本文件列清「用了什么、用在
 | **霞鹜文楷 LXGW WenKai** | 海报排版用中文字体（`docs/promo/render_banner_v2.py`） | OFL-1.1 | https://github.com/lxgw/LxgwWenKai |
 | **JetBrains Mono** | 海报与终端示意里的等宽字体 | OFL-1.1 | https://github.com/JetBrains/JetBrainsMono |
 | **AndroidX / Material Components** | 原生页面（设置、关于、引导、扩展市场）与悬浮窗 | Apache-2.0 | https://github.com/androidx/androidx |
-| **Android `android.jar`**（`assets/android-stub/`） | 供内置 `javac` 编译插件用 | Apache-2.0 | https://source.android.com/docs/setup |
 
 ## 分发注意
 
@@ -23,6 +22,8 @@ DSH Mobile 站在一批开源项目上。本文件列清「用了什么、用在
 - **模型权重**：PP-OCRv6、`icon_detect` 量化模型的许可以上游仓库为准；若用于商业产品，请先核对上游条款。
 - 海报字体（霞鹜文楷、JetBrains Mono，OFL-1.1）仅用于仓库内的宣传图，不随 APK 分发。
 
-## 上游与分叉
+## 仓库与版权
 
-本项目是 [Soodok/Deepseek-Harness-Local-Android](https://github.com/Soodok/Deepseek-Harness-Local-Android) 的分叉（MIT，保留上游历史）。本仓库维护地址：[hazukieq/DSH-Mobile-with-Termux](https://github.com/hazukieq/DSH-Mobile-with-Termux)。
+本仓库维护地址：[hazukieq/DSH-Mobile-with-Termux](https://github.com/hazukieq/DSH-Mobile-with-Termux)。
+代码采用 MIT 许可，历史版权声明保留在 [LICENSE](../LICENSE) 中（MIT 要求随分发保留原始版权声明，
+因此该文件内仍会出现早期作者的签署行；它不指向任何线上仓库，也不参与运行）。

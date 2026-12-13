@@ -11,8 +11,6 @@ object DshPrefs {
     const val KEY_PAGE_SCALE = "page_scale"
     const val KEY_USER_EXITED = "user_exited"
 
-    const val PAGE_SCALE_MIN = 50
-    const val PAGE_SCALE_MAX = 120
     const val PAGE_SCALE_DEFAULT = 90
 
     // ---- 文件管理器偏好（用户选的默认；null = 每次让系统询问） ----
@@ -35,12 +33,6 @@ object DshPrefs {
     fun pageScale(ctx: Context): Int =
         ctx.getSharedPreferences(PREFS_UI, Context.MODE_PRIVATE)
             .getInt(KEY_PAGE_SCALE, PAGE_SCALE_DEFAULT)
-
-    fun setPageScale(ctx: Context, value: Int) {
-        val clamped = value.coerceIn(PAGE_SCALE_MIN, PAGE_SCALE_MAX)
-        ctx.getSharedPreferences(PREFS_UI, Context.MODE_PRIVATE)
-            .edit().putInt(KEY_PAGE_SCALE, clamped).apply()
-    }
 
     // ---- 顶部工具栏是否收起（v2.9.111） ----
     // 默认收起：顶部那条「引擎已就绪 · url / 重启 / 隐藏 / 齿轮」会一直占着 40dp，
@@ -69,10 +61,4 @@ object DshPrefs {
             .edit().putBoolean(KEY_USER_EXITED, exited).apply()
     }
 
-    // ---- 屏幕朝向 ----
-
-    fun orientationMode(ctx: Context): OrientationMode = OrientationPrefs.get(ctx)
-
-    fun setOrientationMode(ctx: Context, mode: OrientationMode) =
-        OrientationPrefs.set(ctx, mode)
 }

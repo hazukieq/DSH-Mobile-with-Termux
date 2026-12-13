@@ -38,12 +38,12 @@ Android 的无障碍服务有两个独立状态（参考
   依赖它们的 `/batch`、`/act`、`/loop/run`；观察别的 App 是否在前台（`wait-app <其他包>`）也属于此类。
 - **不需要**：启动/跳转 App（`/launch`、`/launch-intent`、`/open`、`/activity`）、等自己回到前台
   （`wait-app com.termux`，看的是自己的 Activity 生命周期）、自家窗口截图（`appshot`，PixelCopy）、
-  分享与文件（`native share`、`/open/file|folder|share`）、媒体播放、通知、TTS、
+  分享与文件（`native share`、`/open/file|folder|share`）、媒体播放、通知、
   引擎/插件/PTY/运行时、记忆系统的元数据操作。无障碍关着时它们**照常工作**。
 
 因此普通聊天、打开应用、分享文件、播放音频、后台引擎都不依赖无障碍；只有「AI 去操作别的 App」
 才需要。关着时普通功能先照常做，a11y 那一步再请用户开启（`POST /a11y/enable` 打开系统设置）
-或改走不需要 a11y 的路径（用户自己点、`/launch` 交接、`appshot` 截自己、`notify`/`say` 输出）。
+或改走不需要 a11y 的路径（用户自己点、`/launch` 交接、`appshot` 截自己、`notify` 输出）。
 完整分类与维护规则见 [A11Y-SCOPE.md](A11Y-SCOPE.md)（英文版 [A11Y-SCOPE.en.md](A11Y-SCOPE.en.md)）。
 
 ## 1. 能做什么
@@ -59,7 +59,7 @@ Android 的无障碍服务有两个独立状态（参考
 | **按键 / 等待** | 返回、Home、回车等系统按键；等待界面稳定、文本出现或页面加载完成（不是死等固定秒数） |
 | **组合** | 重复 N 次、重复直到条件成立、条件分支（`when`）、返回栈回退、收集数据 |
 
-启动 / Intent、分享、媒体、通知、TTS 这类设备动作**不需要**无障碍（见上一节），走普通的
+启动 / Intent、分享、媒体、通知 这类设备动作**不需要**无障碍（见上一节），走普通的
 `startActivity` / Intent / 系统服务路径；本节是「无障碍开启后额外获得的那部分」，不构成「必须先开
 无障碍」的前提。这些能力由 **21 个动作原语**表达，一次下发给本地闭环执行器执行。
 
@@ -213,8 +213,8 @@ scr calib --list   # 看已存的分桶参数
 
 - 任何 bridge 调用（`/act`、`/gesture`、`/tap`、`/share`、`/launch`、`/open` …）都必须立即读回执，
   检查 `ok` / `error` / `verified` / `changed` / `opened` / `handoff` / `ownOverlay` / `window`。
-- `ok:false`、`verified:false`、`opened:false` 不得当成操作成功；`changed:false` 只表示画面未变，
-  仍需按任务的目标状态判断，不代表目标一定未满足。
+- `ok:false`、`opened:false` 或已执行验证后的 `verified:false` 不得当成目标成功。
+  `verificationPerformed:false` 表示未自动验证；`changed:false` 只表示画面未变，仍需核对目标状态。
 - 禁止 `command >/dev/null` 静默丢弃回执；需要精简时用摘要封装（例如 `actq`）。
 - `handoff:true` 的动作（share / open / launch）不得重试，重试会产生重复副作用。
 
@@ -226,3 +226,16 @@ scr calib --list   # 看已存的分桶参数
   但必须先确认实际像素尺寸与裁剪/旋转到显示坐标的映射；无法可靠映射时不要发送猜测坐标。
 - 截图预览（如 581×1280）与真实屏幕（1080×2376）比例不同，禁止在预览图上手算坐标。
 - 需要系统级注入时才用 `scr tap --shell`（Shizuku/Root）；普通点击优先节点语义或 `/act` 事务。
+
+## 12. 动作完成与表单验证
+
+`/act` 等待每次注入手势的完成回调后，再开始下一步或检查期望。
+手势被取消、拒绝或等待超时，会停止剩余批次，即使配置了 `onFail:continue`。
+这不代表网页重绘已经结束；重绘后应重新获取下一目标，并单独确认选中状态。
+
+未配置 `expect` 时，动作可以成功并返回 `verified:false`、`verificationPerformed:false`、
+`verifyHow:"none"`。`gestureCompletion:"completed"` 仅表示输入完成，不证明目标达成。
+独立 `/gesture` 端点仍按异步派发语义返回。
+
+App 的 CDP 桥只覆盖自己的 WebView。弹窗具有临时性，外部导航可能交给其他 App，不能当作通用浏览器。
+跨 App 操作需要无障碍而服务不可用时，应说明阻塞并请用户开启服务。

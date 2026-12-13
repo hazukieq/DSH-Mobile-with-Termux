@@ -110,8 +110,8 @@ internal class PrimitivesHandler(private val bridge: AgentBridge) {
         val count = o.optInt("count", 1).coerceIn(1, 12)
         val svc = app.dsh.mobile.DshAccessibilityService.instance
             ?: return 503 to """{"ok":false,"error":"accessibility service not connected"}"""
-        val steps = runCatching { svc.scrollNodeSteps(forward, count) }.getOrDefault(0)
         val before = firstVisibleText(bridge)
+        val steps = runCatching { svc.scrollNodeSteps(forward, count) }.getOrDefault(0)
         Thread.sleep(o.optLong("settle_ms", 160L).coerceIn(60L, 800L))
         val after = firstVisibleText(bridge)
         return 200 to JSONObject()

@@ -131,7 +131,7 @@ internal object AndroidOverlay {
             |      name: ./android-plugins/priv-mode.mjs
             |    # DSH_BRIDGE_TOKEN likewise: the bridges require it, but
             |    # dsh-subprocess.scrubbedParentEnv() drops every DSH_* variable, so
-            |    # without registering it the gate scripts (scr/notify/say/shz) get an
+            |    # without registering it the gate scripts (scr/notify/shz) get an
             |    # empty token, the bridge answers 403, and the agent is locked out of
             |    # the device capabilities it is meant to have (found in review).
             |    - id: android-bridge-token
@@ -271,20 +271,6 @@ internal object AndroidOverlay {
      * （runner-launch-XXXX.js），版本一升就变；按**文件内容锚点**扫描整个包目录，
      * 既能跨版本生效，也不会在锚点消失时误改别的代码。
      */
-    /** 单个 overlay 文件部署（内容一致则跳过；失败只记日志不阻断启动） */
-    private fun deployOverlayFile(ctx: android.content.Context, root: File, rel: String) {
-        runCatching {
-            val bytes = ctx.assets.open("runtime-overlay/$rel").use { it.readBytes() }
-            val dst = File(root, rel)
-            if (dst.isFile && dst.readBytes().contentEquals(bytes)) return@runCatching
-            dst.parentFile?.mkdirs()
-            dst.writeBytes(bytes)
-            // overlay 里有需要直接执行的（bin/tar 的 GNU 选项过滤器）；统一给 +x。
-            dst.setExecutable(true, false)
-            Log.i(EngineConfig.TAG, "runtime overlay deployed: $rel")
-        }.onFailure { Log.w(EngineConfig.TAG, "runtime overlay $rel failed: ${it.message}") }
-    }
-
     internal fun patchEngineForAndroid(root: File) {
         val dir = File(root, "lib/node_modules/@deepseek-ai/dsh-subprocess-local/lib")
         if (!dir.isDirectory) {
@@ -406,28 +392,26 @@ async function openAndroidPath(path, signal, env, route = "/open/file") {
         if (!file.isFile) { Log.w(EngineConfig.TAG, "spa fallback: frontend-static not found, skip"); return }
         val text = runCatching { file.readText() }.getOrNull() ?: return
         if (text.contains("[dsh-android] SPA fallback")) return
+        // 0.2.x 用 Node 的 res.writeHead；0.3.0 起 frontend-static 改成 Fetch Response。
         val anchor = """	} catch (error) {
 		if (!STATIC_MISS_CODES.has(error.code)) throw error;
-		res.writeHead(404);
-		res.end();
-		return;
+		return new Response(null, { status: 404 });
 	}"""
         val replacement = """	} catch (error) {
 		if (!STATIC_MISS_CODES.has(error.code)) throw error;
 		// [dsh-android] SPA fallback (v1.3.27): extensionless client routes such as
 		// /settings must return index.html instead of 404 (refresh/deep links otherwise
 		// show chrome-error and look like the settings page is broken).
-		const lastSegment = target.slice(distRoot.length).split(sep).pop() ?? "";
-		if (lastSegment.includes(".")) {
-			res.writeHead(404);
-			res.end();
-			return;
+		if (renderIndex !== void 0) {
+			const spaPath = decodeURIComponent(new URL(request.url).pathname);
+			const lastSegment = spaPath.split("/").filter(Boolean).pop() ?? "";
+			if (!lastSegment.includes(".")) {
+				const spaHtml = await readFile(distIndex, "utf8");
+				request.signal.throwIfAborted();
+				return new Response(renderIndex(spaHtml), { status: 200, headers: { "content-type": HTML_MIME } });
+			}
 		}
-		if (!authorizeIndex()) return;
-		const spaBody = await renderIndex();
-		res.writeHead(200, { "content-type": HTML_MIME });
-		res.end(spaBody);
-		return;
+		return new Response(null, { status: 404 });
 	}"""
         if (!text.contains(anchor)) { Log.w(EngineConfig.TAG, "spa fallback anchor missing (upstream changed?)"); return }
         runCatching {
@@ -493,10 +477,7 @@ async function openAndroidPath(path, signal, env, route = "/open/file") {
     }
 
     internal fun applyRuntimeOverlays(ctx: android.content.Context, root: File) {
-        // ① 与 node-pty 无关的 overlay：pkg 的前端（Termux 仓库 + dpkg 的 node 驱动）。
-        //    `pkg` 门脚本只负责 exec node bin/pkg.js；这里保证脚本每次启动都是最新版。
-        // 包管理器切换成 Termux 原生 pkg/apt 后，pkg.js / tar / sh 垫片全部删除
-        // ② node-pty 真实现：仅当运行时里那份不是原生编译产物时才覆盖。
+        // 给缺少原生实现的 node-pty 部署 App PTY 桥。
         val pkgDir = File(root, "lib/node_modules/node-pty")
         // 判定「能不能覆盖」而不是「版本号长什么样」：只要这棵树里没有**原生产物**
         // （.node / prebuilds / build/Release），就说明它是空壳或我们自己的 bridge 版，
@@ -532,7 +513,7 @@ async function openAndroidPath(path, signal, env, route = "/open/file") {
      * 新加门脚本只改这里，部署与完整性探针共用同一份，避免探针漏检新脚本。
      */
     private val AGENT_GATES = listOf(
-        "_dsh_http.sh", "notify", "scr", "say", "loop", "fast",
+        "_dsh_http.sh", "notify", "scr", "loop", "fast",
         "dsh-update", "shot", "appshot", "native", "media", "docs", "vol", "install",
     )
 
@@ -567,9 +548,10 @@ async function openAndroidPath(path, signal, env, route = "/open/file") {
 
     internal fun applyAgentGates(ctx: android.content.Context, root: File) {
         val bindir = File(root, "bin").apply { mkdirs() }
+        RetiredAgentTools.removeOwnedFiles(root, EngineConfig.dshHome(ctx))
         try {
             // ── 门脚本：从 assets/gates 部署（v1.2.50）─────────────────────────
-            // 此前 notify/scr/say 内嵌在 Kotlin 字符串里，每次调用 `exec node -e fetch`
+            // 此前 notify/scr 内嵌在 Kotlin 字符串里，每次调用 `exec node -e fetch`
             // 都要冷启一个 Node（实测 ~150ms/次 + 数十 MB 峰值内存；内存高水位时
             // scr dump 挂 >60s）。现改为 assets 里的纯 bash 脚本（配 _dsh_http.sh
             // 共享 HTTP 客户端），零 Node 冷启 + 内建超时。
@@ -589,7 +571,7 @@ async function openAndroidPath(path, signal, env, route = "/open/file") {
                     // ⚠️ CRLF 剥离（v1.2.52 事故）：门脚本曾被以 CRLF 打进 APK，
                     // 首行变成 `#!/system/bin/sh\r` → 内核按字面找解释器，报
                     // "bad interpreter: No such file or directory"（误导性地像文件丢失）。
-                    // 三个门脚本 100% 失效，而 notify/scr/say 是种子要求 agent 必用的能力。
+                    // 三个门脚本 100% 失效，而 notify/scr 是种子要求 agent 必用的能力。
                     // 根因是工作区文件在 .gitattributes 生效前就已以 CRLF 检出；此处
                     // 无条件剥离，作为不依赖构建环境行尾的兜底防线。
                     val normalized = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -633,30 +615,7 @@ async function openAndroidPath(path, signal, env, route = "/open/file") {
                 dst.setExecutable(true, false)
                 Log.i(EngineConfig.TAG, "ppocr6 deployed: script=${dst.length()}B models=${share.list()?.size ?: 0}")
             }.onFailure { Log.w(EngineConfig.TAG, "ppocr6 deploy failed: ${it.message}") }
-            // planner-daemon 已于 v1.2.167 移除（用户要求：AI 用自己的工具做无障碍）
-
-    // LAN 反向代理脚本（v1.2.160）：与 daemon 同一套部署方式（assets → tools）。
-    // 为什么用 node 而不是 app 内手写 HTTP 代理：chunked/压缩/Cookie/特殊 URL
-    // （plugins/??a.js,b.js）/WebSocket 升级，手写全都要自己处理 —— 实测反复出
-    // 问题（白屏 / 0 字节资源 / 满屏乱码）。node 的 http 模块天然处理这些。
-    runCatching {
-                val toolsDir = File(EnginePaths.dshHome(ctx), "tools").apply { mkdirs() }
-                val src = ctx.assets.open("tools/lan-web-proxy.mjs").use { it.readBytes().toString(Charsets.UTF_8) }
-                val dst = File(toolsDir, "lan-web-proxy.mjs")
-                // 同插件：读不了就删掉重建（重装后 uid 变化导致 EACCES 的解法）
-                val stale = !dst.isFile ||
-                    runCatching { dst.readText() != src }.getOrDefault(true)
-                if (stale) {
-                    runCatching { dst.delete() }
-                    if (!dst.isFile || runCatching { dst.readText() }.getOrNull() != src) {
-                        dst.writeText(src)
-                    }
-                }
-                dst.setReadable(true, false)
-                dst.setReadable(true, true)
-    }.onFailure { Log.w(EngineConfig.TAG, "lan-web-proxy deploy failed: ${it.message}") }
-
-            listOf("notify", "scr", "say", "loop", "fast", "dsh-update").forEach { File(bindir, it).setExecutable(true, false) }
+            listOf("notify", "scr", "loop", "fast", "dsh-update").forEach { File(bindir, it).setExecutable(true, false) }
             // 已下线的门脚本（v1.3.0 USB 桥回退）：清掉设备上的旧副本
             // proot 子系统移除后，老设备上残留的 linux 门脚本也一并清掉
             listOf("pc", "linux").forEach { runCatching { File(bindir, it).delete() } }
@@ -686,25 +645,6 @@ async function openAndroidPath(path, signal, env, route = "/open/file") {
             } else {
                 Log.i(EngineConfig.TAG, "agent gates: ${AGENT_GATES.size} scripts deployed, executable (bridge :3083)")
             }
-
-            // ── Android 编译桩 jar 预置（v1.2.107）────────────────────────────
-            // 动机：AGENTS.md 原先教 Agent 自己跑 `extract-android-stub.py` 去提取
-            // android.jar，但那是**开发机上的脚本** —— 设备上既没有该脚本、也没有
-            // git 仓库可 pull，Agent 照着做只会扑空（用户反馈「那个 py 文件似乎
-            // 不存在」）。现在改为随包发布、启动即落位，Agent 直接 `-cp ~/android.jar`。
-            // 幂等：按字节数比对（体积固定，内容变化必然反映在长度上），命中就跳过。
-            runCatching {
-                val jar = File(EngineConfig.dshHome(ctx), "android.jar")
-                val want = ctx.assets.open("android-stub/android.jar")
-                    .use { it.available().toLong() }
-                if (!jar.isFile || jar.length() != want) {
-                    ctx.assets.open("android-stub/android.jar").use { ins ->
-                        jar.outputStream().use { ins.copyTo(it) }
-                    }
-                    jar.setReadable(true, false)
-                    Log.i(EngineConfig.TAG, "android.jar staged: ${jar.length()} bytes (expected $want)")
-                }
-            }.onFailure { Log.w(EngineConfig.TAG, "android.jar staging failed: ${it.message}") }
 
         } catch (e: Exception) {
             Log.w(EngineConfig.TAG, "agent gates: ${e.message}")

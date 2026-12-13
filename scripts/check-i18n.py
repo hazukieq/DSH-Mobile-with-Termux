@@ -14,7 +14,6 @@ and every locale must stay in sync with the base one.
 
 Exit code 0 = all checks passed.
 """
-import json
 import os
 import re
 import sys
@@ -55,10 +54,6 @@ ALLOWED_CJK_LITERALS = {
     ("CredentialProbe.kt", "DeepSeek 官方"),
     ("CredentialProbe.kt", "通义千问"),
     ("CredentialProbe.kt", "智谱 GLM"),
-    # ExtensionStoreActivity maps catalogue categories to accent colours; the
-    # zh catalog still carries Chinese category names, so both are matched.
-    ("ExtensionStoreActivity.kt", "语言运行时"),
-    ("ExtensionStoreActivity.kt", "编译构建"),
     # AgentContextSeed teaches the agent to recognise UI labels in BOTH languages
     # (the app ships zh + en). These Chinese strings are intentional examples of
     # on-screen text the agent must match, not user-facing copy that needs i18n.
@@ -354,47 +349,6 @@ def check_string_refs():
                      % ", ".join(unused))
 
 
-# ----------------------------------------------- H. catalogue assets stay in sync
-def check_catalogs():
-    ext = os.path.join(APP, "assets", "extensions")
-    base_p = os.path.join(ext, "catalog.json")
-    if not os.path.isfile(base_p):
-        return
-    try:
-        base = json.loads(read(base_p))
-    except ValueError as e:
-        fail("catalog.json is not valid JSON: %s" % e)
-        return
-    base_ids = [i["id"] for i in base["items"]]
-    notes.append("H. Catalog: %d extension(s), categories: %s"
-                 % (len(base_ids),
-                    ", ".join(sorted({i.get("category", "?") for i in base["items"]}))))
-    for name in sorted(os.listdir(ext)):
-        if not name.endswith(".json") or name == "catalog.json":
-            continue
-        try:
-            other = json.loads(read(os.path.join(ext, name)))
-        except ValueError as e:
-            fail("%s is not valid JSON: %s" % (name, e))
-            continue
-        other_ids = [i["id"] for i in other["items"]]
-        if other_ids != base_ids:
-            fail("%s item ids/order differ from catalog.json: %s vs %s"
-                 % (name, other_ids, base_ids))
-        if other.get("mirrors") != base.get("mirrors"):
-            fail("%s mirrors differ from catalog.json" % name)
-    # runtime manifest must stay parseable
-    man = os.path.join(APP, "assets", "runtime", "MANIFEST.json")
-    if os.path.isfile(man):
-        try:
-            m = json.loads(read(man))
-            for k in ("version", "url", "sha256"):
-                if k not in m:
-                    fail("runtime MANIFEST.json missing key '%s'" % k)
-        except ValueError as e:
-            fail("runtime MANIFEST.json is not valid JSON: %s" % e)
-
-
 def main():
     check_xml()
     check_duplicate_keys()
@@ -403,7 +357,6 @@ def main():
     check_kotlin_literals()
     check_locale_parity()
     check_string_refs()
-    check_catalogs()
 
     print("== dsh-mobile i18n check ==")
     for n in notes:

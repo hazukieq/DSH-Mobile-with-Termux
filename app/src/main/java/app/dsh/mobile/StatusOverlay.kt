@@ -728,7 +728,6 @@ object StatusOverlay {
     fun setAction(text: String) {
         setA11yAction(text)
 
-        appCtx?.let { app.dsh.mobile.engine.LastAction.record(it, text) }
     }
 
     fun setSession(title: String) {

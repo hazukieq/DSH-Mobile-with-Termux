@@ -4,7 +4,7 @@
 > (a) read **another app's** UI node tree or screen pixels;
 > (b) inject gestures / keys / text into **another app**;
 > (c) consume accessibility events (nodes / windows / touch interference / notifications).
-> Everything else — launching apps, hand-off, sharing, media playback, posting notifications, TTS,
+> Everything else — launching apps, hand-off, sharing, media playback, posting notifications,
 > file access, engine/PTY/plugin control, screenshotting **this app's own** window — is ordinary
 > Android API and must keep working with accessibility off.
 
@@ -40,15 +40,15 @@ accessibility for them, and do not stall a task because of them.
 |---|---|
 | Launch / hand-off / system pages | `POST /launch`, `POST /launch-intent`, `POST /open`, `POST /activity`, `POST /a11y/enable` (only opens the system accessibility settings page) |
 | Waiting for this app | `POST /wait-app` (when the target package is this app) |
-| Status / settings / engine | `GET /status`, `GET /settings`, `POST /settings`, `GET /apps`, `GET /process`, `GET /diag`, `GET /plugin/list`, `POST /plugin/install`, `POST /engine/restart`, `POST /notify`, `POST /say`, `GET /say`, `POST /overlay`, `GET /local/status`, `POST /local/ensure`, `GET /daemon/status`, `POST /daemon/stop` |
+| Status / settings / engine | `GET /status`, `GET /settings`, `POST /settings`, `GET /apps`, `GET /process`, `GET /diag`, `POST /engine/restart`, `POST /notify`, `POST /overlay`, `GET /local/status`, `POST /local/ensure` |
 | Files / sharing / media | `POST /open/file`, `POST /open/folder`, `POST /open/share`, `POST /share/text`, `POST /media/play`, `POST /media/pause`, `POST /media/resume`, `POST /media/stop`, `GET /media/status`, `POST /export` |
 | This app's own window | `GET /app-screenshot` (PixelCopy of this process's window, needs no permission) |
-| PTY / runtime / vision list | `POST /pty/open`, `POST /pty/write`, `POST /pty/resize`, `POST /pty/kill`, `POST /pty/close`, `GET /pty/read`, `GET /runtime/status`, `GET /runtime/feed`, `POST /runtime/pull`, `POST /runtime/stage`, `POST /runtime/apply`, `POST /runtime/rollback`, `GET /vision/list` |
+| PTY / vision list | `POST /pty/open`, `POST /pty/write`, `POST /pty/resize`, `POST /pty/kill`, `POST /pty/close`, `GET /pty/read`, `GET /vision/list` |
 | Memory bookkeeping (no screen read) | `GET /memory/list`, `GET /memory/stats`, `POST /memory/confirm`, `POST /memory/clear` |
 
 "Not needed" also covers the plain Android behaviour behind those endpoints: `startActivity`,
 `Intent`/App Link dispatch, the `ACTION_SEND` share sheet, `MediaPlayer`, `NotificationManager`,
-`TextToSpeech`, SAF/DocumentsProvider file access, and reading/writing this app's settings.
+SAF/DocumentsProvider file access, and reading/writing this app's settings.
 
 ## 4. What "service is off" should look like
 
@@ -93,7 +93,7 @@ an error that **states the reason and how to fix it** when it really needs the s
    accessibility itself.
 3. **Prefer routing around it**: `/launch` + `/open` for hand-off, `POST /wait-app <this package>` to
    wait for the return, `GET /app-screenshot` for our own window, `POST /share/text` to forward,
-   `POST /notify` / `POST /say` for output.
+   `POST /notify` for output.
 4. Do not loop on non-retryable accessibility errors, and never describe an ordinary capability as
    "blocked by Android".
 
@@ -131,7 +131,7 @@ an error that **states the reason and how to fix it** when it really needs the s
 should report `accessibility=false, accessibility_connected=false`):
 
 - should be 200: `POST /launch`, `POST /launch-intent`, `POST /open`, `POST /activity`,
-  `GET /app-screenshot`, `POST /notify`, `POST /say`, `GET /status` (and `POST /settings`),
+  `GET /app-screenshot`, `POST /notify`, `GET /status` (and `POST /settings`),
   `POST /open/file`, `POST /share/text`, `GET /process`, `GET /diag`, `POST /overlay`;
 - should be 200 (conditional): `POST /wait-app {"package":"com.termux"}`,
   `GET /ocr?engine=ppocr6&ensure=1`, `POST /memory/lookup` (body with `dump`);

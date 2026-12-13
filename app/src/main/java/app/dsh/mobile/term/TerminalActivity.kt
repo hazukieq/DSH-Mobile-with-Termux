@@ -8,6 +8,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
+import android.view.KeyEvent
 import android.view.WindowManager
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -59,6 +61,7 @@ class TerminalActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Log.i(TAG, "onCreate task=${taskId}")
         setContentView(R.layout.activity_terminal)
         // 终端要长时间亮屏（编译、日志跟踪），且软键盘必须压缩布局而不是盖住终端
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -73,6 +76,8 @@ class TerminalActivity : Activity() {
         extraKeys.onToggleKeyboard = { toggleKeyboard() }
 
         applyDisplayPrefs()
+        // 双指缩放结束后把最终字号写进偏好（与菜单 +/- 同一个 key）
+        termView.onFontSizeCommitted = { px -> persistFontPx(px) }
         wireTopBar()
 
         openSession()
@@ -87,9 +92,19 @@ class TerminalActivity : Activity() {
     }
 
     private fun applyDisplayPrefs() {
-        val sp = prefs.getFloat(KEY_FONT_SP, DEFAULT_FONT_SP)
-        termView.fontSizePx = sp * resources.displayMetrics.scaledDensity
+        val sp = prefs.getFloat(KEY_FONT_SP, TerminalView.DEFAULT_FONT_SP)
         termView.colorScheme = TerminalColorScheme.DARK
+        termView.fontSizePx = sp * scaledDensity()
+    }
+
+    private fun scaledDensity(): Float = resources.displayMetrics.scaledDensity
+
+    /** 字号落盘（sp）。双指缩放结束时由 TerminalView 回调，与菜单 +/- 共用一份偏好 */
+    private fun persistFontPx(px: Float) {
+        if (px <= 0f) return
+        val sp = (px / scaledDensity())
+            .coerceIn(TerminalView.MIN_FONT_SP, TerminalView.MAX_FONT_SP)
+        prefs.edit().putFloat(KEY_FONT_SP, sp).apply()
     }
 
     // ── 会话 ───────────────────────────────────────────────────────────────
@@ -270,12 +285,12 @@ class TerminalActivity : Activity() {
     }
 
     private fun bumpFont(delta: Float) {
-        val cur = prefs.getFloat(KEY_FONT_SP, DEFAULT_FONT_SP)
-        val next = (cur + delta).coerceIn(MIN_FONT_SP, MAX_FONT_SP)
+        val cur = prefs.getFloat(KEY_FONT_SP, TerminalView.DEFAULT_FONT_SP)
+        val next = (cur + delta).coerceIn(TerminalView.MIN_FONT_SP, TerminalView.MAX_FONT_SP)
         if (next == cur) return
         prefs.edit().putFloat(KEY_FONT_SP, next).apply()
-        applyDisplayPrefs()
-        // 字号变了 → 行列数变 → 让 View 重新结算并 resize PTY（View 内部会做）
+        // 字号变了 → 行列数变 → View 内部会 updateMetrics + resize PTY
+        termView.fontSizePx = next * scaledDensity()
         termView.requestLayout()
     }
 
@@ -341,6 +356,31 @@ class TerminalActivity : Activity() {
 
     // ── 返回键 ─────────────────────────────────────────────────────────────
 
+    /**
+     * 实体键盘 ESC（v3.1-fix-3）。
+     *
+     * vivo OriginOS 的智能键盘等 ROM 会把实体 ESC 在系统层当 **BACK** 派发（官方宣传就是
+     * 「ESC 一键返回」）。旧实现里这个 BACK 会走 [onBack] → `finish()`，于是用户在 vim/less
+     * 里按 ESC 想退模式，结果整个终端页被关掉。这里在 Activity 最外层把「实体键盘来的
+     * ESC/BACK」直接写成 0x1B 给 PTY：不管焦点在终端视图、按键条还是顶栏，都不会退出页面；
+     * 导航栏/手势返回（`deviceId < 0`）不受影响，仍然正常退出。
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val keyCode = event.keyCode
+        if (keyCode == KeyEvent.KEYCODE_ESCAPE || keyCode == KeyEvent.KEYCODE_BACK) {
+            Log.i(TAG, "key code=$keyCode scan=${event.scanCode} source=${event.source} " +
+                "device=${event.deviceId} action=${event.action} repeat=${event.repeatCount} flags=${event.flags}")
+        }
+        if (TerminalKeys.isPhysicalEscape(keyCode, event.source, event.deviceId)) {
+            Log.i(TAG, "physical esc handled: code=$keyCode")
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                termView.sendKey(KeyEvent.KEYCODE_ESCAPE)
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onBackPressed() {
         onBack()
@@ -356,6 +396,7 @@ class TerminalActivity : Activity() {
         // 还是空操作），finish() 永远走不到，表现就是「返回键点了没反应」。
         // 判据应改成 emulator 自己给的 scrolledBack（viewTop < maxTop）。
         val e = active?.emulator
+        Log.i(TAG, "onBack scrolledBack=${e?.snapshot()?.scrolledBack} sessions=${sessions.size}")
         if (e != null && e.snapshot().scrolledBack) {
             termView.scrollToBottom()
             return
@@ -364,6 +405,7 @@ class TerminalActivity : Activity() {
     }
 
     override fun onDestroy() {
+        Log.i(TAG, "onDestroy finishing=$isFinishing sessions=${sessions.size}")
         if (isFinishing) {
             sessions.toList().forEach { runCatching { it.close() } }
             sessions.clear()
@@ -396,10 +438,8 @@ class TerminalActivity : Activity() {
     }
 
     companion object {
+        private const val TAG = "TermKey"
         private const val KEY_FONT_SP = "term_font_sp"
-        private const val DEFAULT_FONT_SP = 11.5f
-        private const val MIN_FONT_SP = 8f
-        private const val MAX_FONT_SP = 26f
 
         fun intent(ctx: Context): Intent = Intent(ctx, TerminalActivity::class.java)
     }

@@ -17,7 +17,7 @@ import java.util.Locale
  * 所以仅看端口或 supervisor 的崩溃计数无法判断工作区能力是否真的存在。本类读取
  * 内置 health probe 的一次性标记，按失败 entry 反查 profile bundle，并只从
  * `dsh.profile.bundles` 摘掉一个第三方 bundle。package.json、lockfile 与插件文件
- * 保留，用户可在插件中心重新启用；修改前另存备份，且连续自愈有硬上限。
+ * 保留，用户可手动重新启用；修改前另存备份，且连续自愈有硬上限。
  */
 object PluginRecovery {
 

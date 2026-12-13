@@ -4,7 +4,7 @@
 > (a) 读**别的 App** 的 UI 节点树或屏幕像素；
 > (b) 往**别的 App** 注入手势/按键/文本；
 > (c) 消费无障碍事件（节点/窗口/触摸干预/通知事件）。
-> 其余一切 —— 启动 App、跳转交接、分享、媒体播放、发通知、TTS、文件读写、
+> 其余一切 —— 启动 App、跳转交接、分享、媒体播放、发通知、文件读写、
 > 引擎/PTY/插件控制、截**本 App 自己**的窗口 —— 都是普通 Android API，
 > 无障碍关掉也必须照常工作。
 
@@ -37,14 +37,14 @@
 |---|---|
 | 启动 / 交接 / 系统页 | `POST /launch`、`POST /launch-intent`、`POST /open`、`POST /activity`、`POST /a11y/enable`（只是打开系统无障碍设置页） |
 | 等本 App 回来 | `POST /wait-app`（目标包是本 App 时） |
-| 状态 / 设置 / 引擎 | `GET /status`、`GET /settings`、`POST /settings`、`GET /apps`、`GET /process`、`GET /diag`、`GET /plugin/list`、`POST /plugin/install`、`POST /engine/restart`、`POST /notify`、`POST /say`、`GET /say`、`POST /overlay`、`GET /local/status`、`POST /local/ensure`、`GET /daemon/status`、`POST /daemon/stop` |
+| 状态 / 设置 / 引擎 | `GET /status`、`GET /settings`、`POST /settings`、`GET /apps`、`GET /process`、`GET /diag`、`POST /engine/restart`、`POST /notify`、`POST /overlay`、`GET /local/status`、`POST /local/ensure` |
 | 文件 / 分享 / 媒体 | `POST /open/file`、`POST /open/folder`、`POST /open/share`、`POST /share/text`、`POST /media/play`、`POST /media/pause`、`POST /media/resume`、`POST /media/stop`、`GET /media/status`、`GET /volume`、`POST /volume`、`POST /export`、`GET /install`、`POST /install`（安装由用户在系统安装器确认，**不**走无障碍代点） |
 | 本 App 自己的窗口 | `GET /app-screenshot`（PixelCopy 抓本进程窗口，不要任何权限） |
-| PTY / 运行时 / 视觉列表 | `POST /pty/open`、`POST /pty/write`、`POST /pty/resize`、`POST /pty/kill`、`POST /pty/close`、`GET /pty/read`、`GET /runtime/status`、`GET /runtime/feed`、`POST /runtime/pull`、`POST /runtime/stage`、`POST /runtime/apply`、`POST /runtime/rollback`、`GET /vision/list` |
+| PTY / 视觉列表 | `POST /pty/open`、`POST /pty/write`、`POST /pty/resize`、`POST /pty/kill`、`POST /pty/close`、`GET /pty/read`、`GET /vision/list` |
 | 记忆记账（不读屏） | `GET /memory/list`、`GET /memory/stats`、`POST /memory/confirm`、`POST /memory/clear` |
 
 「不需要」也覆盖这些端点背后的普通 Android 行为：`startActivity`、`Intent`/App Link 派发、
-`ACTION_SEND` 分享面板、`MediaPlayer`、`NotificationManager`、`TextToSpeech`、
+`ACTION_SEND` 分享面板、`MediaPlayer`、`NotificationManager`、
 SAF/DocumentsProvider 文件访问、读写本 App 设置。
 
 ## 4. 「服务没开」时应该看到什么
@@ -87,7 +87,7 @@ SAF/DocumentsProvider 文件访问、读写本 App 设置。
 2. 否则给用户开页面的入口（`POST /a11y/enable` 或 `POST /activity
    {"name":"accessibility-settings"}`），让用户自己决定 —— App 无法自己开无障碍。
 3. **优先绕行**：用 `/launch` + `/open` 做交接、`POST /wait-app <本包>` 等回来、
-   `GET /app-screenshot` 看自家窗口、`POST /share/text` 转发、`POST /notify`/`POST /say` 输出。
+   `GET /app-screenshot` 看自家窗口、`POST /share/text` 转发、`POST /notify` 输出。
 4. 不要对非重试的无障碍错误死循环，也不要把普通能力描述成「被 Android 挡住了」。
 
 ## 7. 代码侧不变式与维护规则
@@ -117,7 +117,7 @@ SAF/DocumentsProvider 文件访问、读写本 App 设置。
 `accessibility=false, accessibility_connected=false`）：
 
 - 应 200：`POST /launch`、`POST /launch-intent`、`POST /open`、`POST /activity`、
-  `GET /app-screenshot`、`POST /notify`、`POST /say`、`GET /status`（含 `POST /settings`）、
+  `GET /app-screenshot`、`POST /notify`、`GET /status`（含 `POST /settings`）、
   `POST /open/file`、`POST /share/text`、`GET /process`、`GET /diag`、`POST /overlay`；
 - 应 200（条件依赖）：`POST /wait-app {"package":"com.termux"}`、`GET /ocr?engine=ppocr6&ensure=1`、
   `POST /memory/lookup`（body 带 `dump`）；

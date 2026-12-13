@@ -25,7 +25,6 @@ DSH Mobile 将适配 Android 的 DeepSeek Harness 引擎、WebUI、Node.js 和 T
 | 终端与文件 | 内置 PTY 终端，与引擎共享 Termux 环境；使用 `pkg` / `apt` 安装工具，处理和分享文件 |
 | 后台进度 | 显示悬浮球/卡片或通知，也可关闭；卡片支持正文滚动、拖动贴边和会话/耗时显示 |
 | Android 交接 | 打开应用与链接、调用分享面板、播放媒体、控制音量；APK 安装交由系统安装器确认 |
-| 局域网访问 | 按需开启带访问码的 LAN WebUI，在其他设备上访问手机里的引擎 |
 
 ## 安装与开始
 
@@ -62,9 +61,8 @@ DSH Mobile 将适配 Android 的 DeepSeek Harness 引擎、WebUI、Node.js 和 T
 ## 数据与网络
 
 引擎 WebUI 默认监听本机 `127.0.0.1:3080`，能力桥监听 `127.0.0.1:3083` 并校验请求 token。
-局域网访问默认关闭，开启后通过独立代理提供访问码验证。
 
-配置和凭据保存在应用私有目录；会话与工作区可外置到共享存储。模型请求以及搜索、网页抓取、TTS、
+配置和凭据保存在应用私有目录；会话与工作区可外置到共享存储。模型请求以及搜索、网页抓取、
 下载和插件执行可能联网，因此数据是否发送到外部取决于你配置的服务与运行的任务。
 备份时需同时核对私有数据与外置文件的实际位置，不能仅凭逻辑路径判断卸载后是否保留。
 
@@ -101,14 +99,12 @@ gradle assembleRelease -Pabi=arm64-v8a
 | [界面识别与点击链路](docs/CLICK_CHAIN_UPGRADE.md) | 节点、OCR、图标检测与事务操作 |
 | [终端与 Linux 环境](docs/TERMINAL_AND_LINUX.md) | PTY、包管理和内置运行时 |
 | [悬浮窗说明](docs/OVERLAY.md) | 形态、权限、生命周期与截图/手势避让 |
-| [局域网 WebUI](docs/LAN_WEBUI.md) | 开启 LAN 代理、访问码与连接方式 |
 | [引擎构建](docs/ENGINE-BUILD.md) | 引擎闭包、原生依赖与运行时制作 |
 | [权限与审计](docs/SECURITY-AUDIT.md) | 网络、数据、组件及验证入口 |
 
-## 上游与许可
+## 许可与致谢
 
-本项目分叉自 [Soodok/Deepseek-Harness-Local-Android](https://github.com/Soodok/Deepseek-Harness-Local-Android)，
-基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 与
+本项目基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 与
 [Termux](https://github.com/termux/termux-app)，并使用 ML Kit、PaddleOCR、ONNX Runtime 等组件。
 
 本仓库代码采用 [MIT 许可](LICENSE)，保留原始版权声明。APK 中的运行时、依赖和模型分别遵循各自许可证；

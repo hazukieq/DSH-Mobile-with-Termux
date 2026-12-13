@@ -1,6 +1,5 @@
 package app.dsh.mobile.bridge
 
-import app.dsh.mobile.bridge.RuntimeHandler
 import app.dsh.mobile.bridge.PtyHandler
 import app.dsh.mobile.bridge.BridgeSupport
 import app.dsh.mobile.ProgressHub
@@ -518,7 +517,11 @@ internal class ActionHandler(private val bridge: AgentBridge) {
                     .put("index", i).put("shot", shotPath ?: "")
                     .put("capturedAt", System.currentTimeMillis())
                     .put("elapsedMs", System.currentTimeMillis() - stepStart))
-                if (shotPath == null && onFail == "stop") { failedAt = i; allOk = false; break }
+                if (shotPath == null) {
+                    if (failedAt < 0) failedAt = i
+                    allOk = false
+                    if (onFail != "continue") break
+                }
                 continue
             }
             var action = "?"
@@ -527,7 +530,7 @@ internal class ActionHandler(private val bridge: AgentBridge) {
             val primOp = st.optString("op")
             if (primOp.isNotEmpty()) {
                 val prim = bridge.prim
-                val res: Pair<Int, String> = when (primOp) {
+                val res: Pair<Int, String> = svc.withCompletedGestures { when (primOp) {
                     "motion" -> prim.motion(st.toString())
                     "scroll-probe" -> prim.scrollProbe(st.toString())
                     "scroll-node" -> prim.scrollNode(st.toString())
@@ -536,13 +539,23 @@ internal class ActionHandler(private val bridge: AgentBridge) {
                     "transient" -> prim.transient(ctx, st.toString())
                     else -> 400 to """{"ok":false,"error":"unknown op: $primOp"}"""
                 }
+                }
                 action = primOp
                 actionOk = res.first == 200 && !res.second.contains("\"ok\":false")
-                results.put(JSONObject().put("action", action).put("ok", actionOk)
+                val completion = svc.lastGestureOutcome()
+                val gestureFailed = completion != null && completion != "completed"
+                actionOk = actionOk && !gestureFailed
+                results.put(JSONObject().put("action", action).put("ok", actionOk).put("index", i)
+                    .put("gestureCompletion", completion ?: JSONObject.NULL)
                     .put("result", res.second).put("elapsedMs", System.currentTimeMillis() - stepStart))
-                if (!actionOk && onFail == "stop") { failedAt = i; allOk = false; break }
+                if (!actionOk) {
+                    if (failedAt < 0) failedAt = i
+                    allOk = false
+                    if (onFail != "continue" || gestureFailed) break
+                }
                 continue
             }
+            actionOk = svc.withCompletedGestures {
             when {
                 st.has("tap") -> {
                     action = "tap"
@@ -613,8 +626,7 @@ internal class ActionHandler(private val bridge: AgentBridge) {
                         val t0 = System.currentTimeMillis()
                         actionOk = if (human) svc.dispatchSwipeHuman(x1, y1, x2, y2, dur)
                         else svc.dispatchSwipe(x1, y1, x2, y2, dur)
-                        // elapsedMs 只是「派发调用」的耗时（亚毫秒），手势真正跑 dur 毫秒；
-                        // 把**实际下发的参数**写进回执，调用方才能自证时长/起止是否透传。
+                        // /act 等完成回调；参数仍是手指起止，不能当成页面位移。
                         stepResult = JSONObject().apply {
                             put("ok", actionOk)
                             put("gesture", JSONObject().apply {
@@ -624,7 +636,7 @@ internal class ActionHandler(private val bridge: AgentBridge) {
                                 put("duration_ms", dur)
                                 put("human", human)
                             })
-                            put("dispatch_ms", System.currentTimeMillis() - t0)
+                            put("completion_ms", System.currentTimeMillis() - t0)
                         }.toString()
                     }
                 }
@@ -665,10 +677,17 @@ internal class ActionHandler(private val bridge: AgentBridge) {
                 else -> { action = "unknown"; actionOk = false }
             }
 
-            var verified = true
-            var verifyHow = ""
+            actionOk
+            }
+            val gestureCompletion = svc.lastGestureOutcome()
+            if (gestureCompletion != null) r.put("gestureCompletion", gestureCompletion)
+            actionOk = actionOk && (gestureCompletion == null || gestureCompletion == "completed")
+
+            var verified = false
+            var verifyHow = "none"
             val exp = st.optJSONObject("expect")
             if (exp != null && actionOk) {
+                verifyHow = "anyText"
                 val anyText = ArrayList<String>()
                 exp.optJSONArray("anyText")?.let { a ->
                     for (k in 0 until a.length()) a.optString(k).takeIf { it.isNotBlank() }?.let(anyText::add)
@@ -683,7 +702,7 @@ internal class ActionHandler(private val bridge: AgentBridge) {
                     Thread.sleep(200)
                 }
             }
-            val stepOk = actionOk && verified
+            val stepOk = actionOk && (exp == null || verified)
             stepResult?.let { r.put("result", it) }
             r.put("index", i)
             r.put("action", action)
@@ -694,16 +713,19 @@ internal class ActionHandler(private val bridge: AgentBridge) {
             }
             r.put("ok", stepOk)
             r.put("verified", verified)
+            r.put("verificationPerformed", exp != null && actionOk)
             r.put("verifyHow", verifyHow)
             r.put("elapsedMs", System.currentTimeMillis() - stepStart)
             if (!stepOk) {
                 r.put("failedAt", i)
-                r.put("hint", if (!actionOk) "action could not be dispatched (target not found?)" else "expect not met within timeout")
+                r.put("hint", if (gestureCompletion != null && gestureCompletion != "completed")
+                    "gesture $gestureCompletion; batch stopped, do not replay non-idempotent steps blindly"
+                    else if (!actionOk) "action was rejected (target not found?)" else "expect not met within timeout")
                 allOk = false
                 if (failedAt < 0) failedAt = i
             }
             results.put(r)
-            if (!stepOk && onFail != "continue") break
+            if (!stepOk && (onFail != "continue" || gestureCompletion != null && gestureCompletion != "completed")) break
         }
 
         val out = JSONObject()

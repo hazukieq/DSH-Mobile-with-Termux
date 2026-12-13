@@ -51,13 +51,9 @@ internal object EngineEnvBuilder {
         // notify/scr 包装器（所有模式可用——通知与无障碍是 App 自身能力，
         // 经 AgentBridge 127.0.0.1:3083 转发）。
         AndroidOverlay.applyAgentGates(ctx, root)
-        // 运行时 overlay（2026-10-18）：把 assets/runtime-overlay 覆盖进引擎根。
-        // 当前只有一项 —— node-pty 的**真**实现（转发到 App 的 libdshpty.so），
-        // 替换构建期那个「spawn() 直接 throw」的空壳，WebUI 侧边栏终端才能用。
+        // App 的 node-pty JS 适配器把 PTY 请求交给本地桥。
         AndroidOverlay.applyRuntimeOverlays(ctx, root)
-        // 补齐 npm/pnpm/corepack 入口。运行时只带 node + corepack 本体
-        // （lib/node_modules/corepack），bin/ 里没有 npm/pnpm/npx，导致 dsh-market
-        // 的自动配置与 `dsh plugin add` 全部报「找不到 npm/corepack」。
+        // CLI 包可能不存在；按实际安装后端生成 npm/pnpm/npx/corepack 入口。
         AndroidOverlay.ensureNodeTooling(ctx, root)
         // 引擎侧 Android 补丁（2026-10-18）：dsh-subprocess-local 把「终端进程检查」
         // 限定在 linux/darwin/win32，android 直接抛 "terminal inspection is unsupported
@@ -99,10 +95,9 @@ internal object EngineEnvBuilder {
             // 此前注入 .name（ROOT）、种子写 lowercase（root）→ AI 按文档写
             // `[ "$DSH_ANDROID_PRIV_MODE" = "root" ]` 永远不成立，静默走错分支。
             "DSH_ANDROID_PRIV_MODE=${privMode.name.lowercase()}",
-            // Android 标准环境（init 对普通进程的设定）。aapt / apksigner / zipalign 靠它
-            // 判断「是否运行在 Android 上」，缺失时直接报 "ANDROID_DATA not set" 并退出
-            // （扩展中心主推 android-buildtools，AI 又被种子引导使用这些工具 → 开箱即坏）。
-            // 引擎进程环境会被所有子 shell 与扩展二进制继承，一处修复全局生效。
+            // Android 标准环境（init 对普通进程的设定）：部分 Termux 二进制与
+            // 第三方 CLI 会用它判断「是否运行在 Android 上」，缺失时报
+            // "ANDROID_DATA not set" 并退出。引擎进程环境会被所有子 shell 继承。
             "ANDROID_DATA=/data",
             "ANDROID_ROOT=/system",
             "ANDROID_STORAGE=/storage",

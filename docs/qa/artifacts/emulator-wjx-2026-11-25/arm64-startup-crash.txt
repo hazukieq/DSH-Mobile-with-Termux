@@ -1,0 +1,106 @@
+--------- beginning of crash
+11-25 17:41:50.356  4895  4895 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x8 in tid 4895 (com.termux), pid 4895 (com.termux)
+11-25 17:41:50.611  4921  4921 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+11-25 17:41:50.611  4921  4921 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys'
+11-25 17:41:50.611  4921  4921 F DEBUG   : Revision: '0'
+11-25 17:41:50.611  4921  4921 F DEBUG   : ABI: 'x86_64'
+11-25 17:41:50.611  4921  4921 F DEBUG   : Timestamp: 2026-11-25 17:41:50.408807551+0800
+11-25 17:41:50.611  4921  4921 F DEBUG   : Process uptime: 2s
+11-25 17:41:50.611  4921  4921 F DEBUG   : Cmdline: com.termux
+11-25 17:41:50.611  4921  4921 F DEBUG   : pid: 4895, tid: 4895, name: com.termux  >>> com.termux <<<
+11-25 17:41:50.611  4921  4921 F DEBUG   : uid: 10194
+11-25 17:41:50.611  4921  4921 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000008
+11-25 17:41:50.611  4921  4921 F DEBUG   : Cause: null pointer dereference
+11-25 17:41:50.611  4921  4921 F DEBUG   :     rax 00007e97b8dab544  rbx 00007e9adca4d050  rcx 00007e9ad7a392bc  rdx 0000000000000002
+11-25 17:41:50.611  4921  4921 F DEBUG   :     r8  00007e981acc6f01  r9  0000000000000001  r10 0000000000000000  r11 0000000000000078
+11-25 17:41:50.611  4921  4921 F DEBUG   :     r12 0000000000000000  r13 0000000000000000  r14 0000000000000000  r15 0000000000000000
+11-25 17:41:50.611  4921  4921 F DEBUG   :     rdi 00007e9adca4d050  rsi 00007e97c3b710c0
+11-25 17:41:50.611  4921  4921 F DEBUG   :     rbp 00007e9adca4d050  rsp 00007ffdde395480  rip 00007e97c3b711ff
+11-25 17:41:50.611  4921  4921 F DEBUG   : 1 total frames
+11-25 17:41:50.611  4921  4921 F DEBUG   : backtrace:
+11-25 17:41:50.611  4921  4921 F DEBUG   :       #00 pc 00000000003551ff  <anonymous:7e97c381c000>
+11-25 17:41:50.808  4963  4963 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x8 in tid 4963 (com.termux), pid 4963 (com.termux)
+11-25 17:41:50.909  4984  4984 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+11-25 17:41:50.909  4984  4984 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys'
+11-25 17:41:50.909  4984  4984 F DEBUG   : Revision: '0'
+11-25 17:41:50.909  4984  4984 F DEBUG   : ABI: 'x86_64'
+11-25 17:41:50.909  4984  4984 F DEBUG   : Timestamp: 2026-11-25 17:41:50.833168958+0800
+11-25 17:41:50.909  4984  4984 F DEBUG   : Process uptime: 1s
+11-25 17:41:50.909  4984  4984 F DEBUG   : Cmdline: com.termux
+11-25 17:41:50.909  4984  4984 F DEBUG   : pid: 4963, tid: 4963, name: com.termux  >>> com.termux <<<
+11-25 17:41:50.909  4984  4984 F DEBUG   : uid: 10194
+11-25 17:41:50.909  4984  4984 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000008
+11-25 17:41:50.909  4984  4984 F DEBUG   : Cause: null pointer dereference
+11-25 17:41:50.909  4984  4984 F DEBUG   :     rax 00007e97b6d67544  rbx 00007e9adca4d050  rcx 00007e9ad7a3921c  rdx 0000000000000002
+11-25 17:41:50.909  4984  4984 F DEBUG   :     r8  00007e981acc6f01  r9  0000000000000001  r10 0000000000000000  r11 0000000000000078
+11-25 17:41:50.909  4984  4984 F DEBUG   :     r12 0000000000000000  r13 0000000000000000  r14 0000000000000000  r15 0000000000000000
+11-25 17:41:50.909  4984  4984 F DEBUG   :     rdi 00007e9adca4d050  rsi 00007e97c3b70ef0
+11-25 17:41:50.909  4984  4984 F DEBUG   :     rbp 00007e9adca4d050  rsp 00007ffdde395480  rip 00007e97c3b7102f
+11-25 17:41:50.909  4984  4984 F DEBUG   : 1 total frames
+11-25 17:41:50.909  4984  4984 F DEBUG   : backtrace:
+11-25 17:41:50.909  4984  4984 F DEBUG   :       #00 pc 000000000035502f  <anonymous:7e97c381c000>
+11-25 17:43:00.031  5085  5085 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x8 in tid 5085 (com.termux), pid 5085 (com.termux)
+11-25 17:43:00.137  5105  5105 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+11-25 17:43:00.137  5105  5105 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys'
+11-25 17:43:00.137  5105  5105 F DEBUG   : Revision: '0'
+11-25 17:43:00.137  5105  5105 F DEBUG   : ABI: 'x86_64'
+11-25 17:43:00.137  5105  5105 F DEBUG   : Timestamp: 2026-11-25 17:43:00.058061870+0800
+11-25 17:43:00.137  5105  5105 F DEBUG   : Process uptime: 1s
+11-25 17:43:00.137  5105  5105 F DEBUG   : Cmdline: com.termux
+11-25 17:43:00.137  5105  5105 F DEBUG   : pid: 5085, tid: 5085, name: com.termux  >>> com.termux <<<
+11-25 17:43:00.137  5105  5105 F DEBUG   : uid: 10194
+11-25 17:43:00.137  5105  5105 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000008
+11-25 17:43:00.137  5105  5105 F DEBUG   : Cause: null pointer dereference
+11-25 17:43:00.137  5105  5105 F DEBUG   :     rax 00007e97b49ea544  rbx 00007e9adca67050  rcx 00007e9ad7a3909c  rdx 0000000000000002
+11-25 17:43:00.137  5105  5105 F DEBUG   :     r8  00007e981acc6f01  r9  0000000000000001  r10 0000000000000000  r11 0000000000000078
+11-25 17:43:00.137  5105  5105 F DEBUG   :     r12 0000000000000000  r13 0000000000000000  r14 0000000000000000  r15 0000000000000000
+11-25 17:43:00.137  5105  5105 F DEBUG   :     rdi 00007e9adca67050  rsi 00007e97c3b71380
+11-25 17:43:00.137  5105  5105 F DEBUG   :     rbp 00007e9adca67050  rsp 00007ffdde395480  rip 00007e97c3b714bf
+11-25 17:43:00.137  5105  5105 F DEBUG   : 1 total frames
+11-25 17:43:00.137  5105  5105 F DEBUG   : backtrace:
+11-25 17:43:00.137  5105  5105 F DEBUG   :       #00 pc 00000000003554bf  <anonymous:7e97c381c000>
+11-25 17:43:00.277  5113  5113 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x8 in tid 5113 (com.termux), pid 5113 (com.termux)
+11-25 17:43:00.358  5133  5133 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+11-25 17:43:00.359  5133  5133 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys'
+11-25 17:43:00.359  5133  5133 F DEBUG   : Revision: '0'
+11-25 17:43:00.359  5133  5133 F DEBUG   : ABI: 'x86_64'
+11-25 17:43:00.359  5133  5133 F DEBUG   : Timestamp: 2026-11-25 17:43:00.293215973+0800
+11-25 17:43:00.359  5133  5133 F DEBUG   : Process uptime: 1s
+11-25 17:43:00.359  5133  5133 F DEBUG   : Cmdline: com.termux
+11-25 17:43:00.359  5133  5133 F DEBUG   : pid: 5113, tid: 5113, name: com.termux  >>> com.termux <<<
+11-25 17:43:00.359  5133  5133 F DEBUG   : uid: 10194
+11-25 17:43:00.359  5133  5133 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000008
+11-25 17:43:00.359  5133  5133 F DEBUG   : Cause: null pointer dereference
+11-25 17:43:00.359  5133  5133 F DEBUG   :     rax 00007e97ac3f1544  rbx 00007e9adca4d050  rcx 00007e9ad7b3a2bc  rdx 0000000000000002
+11-25 17:43:00.359  5133  5133 F DEBUG   :     r8  00007e981acc6f01  r9  0000000000000001  r10 0000000000000000  r11 0000000000000078
+11-25 17:43:00.359  5133  5133 F DEBUG   :     r12 0000000000000000  r13 0000000000000000  r14 0000000000000000  r15 0000000000000000
+11-25 17:43:00.359  5133  5133 F DEBUG   :     rdi 00007e9adca4d050  rsi 00007e97c3b711f0
+11-25 17:43:00.359  5133  5133 F DEBUG   :     rbp 00007e9adca4d050  rsp 00007ffdde395480  rip 00007e97c3b7132f
+11-25 17:43:00.359  5133  5133 F DEBUG   : 1 total frames
+11-25 17:43:00.359  5133  5133 F DEBUG   : backtrace:
+11-25 17:43:00.359  5133  5133 F DEBUG   :       #00 pc 000000000035532f  <anonymous:7e97c381c000>
+11-25 17:45:24.573  5644  5644 F linker  : CANNOT LINK EXECUTABLE "/data/user/0/com.termux/files/usr/lib/dsh-engine/node-bin": library "libz.so.1" not found: needed by main executable
+11-25 17:45:27.034  5650  5650 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:45:31.643  5655  5655 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:45:40.372  5739  5739 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:45:57.015  5825  5825 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:46:29.810  6178  6178 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:47:02.426  6434  6434 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:47:36.839  6715  6715 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:47:37.309  6733  6733 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:47:39.938  6741  6741 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:47:44.570  6745  6745 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:47:47.206  6749  6749 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:47:51.842  6765  6765 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:48:00.480  6770  6770 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:48:17.109  6778  6778 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:48:49.806  7053  7053 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:49:22.449  7064  7064 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:49:55.076  7069  7069 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:50:27.746  7443  7443 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:51:00.357  7486  7486 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:51:32.966  7651  7651 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:51:35.585  7674  7674 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:51:40.219  7709  7709 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:51:48.839  7716  7716 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)
+11-25 17:52:05.451  7720  7720 F linker  : CANNOT LINK EXECUTABLE "/system/bin/ndk_translation_program_runner_binfmt_misc_arm64": "/data/user/0/com.termux/files/usr/lib/libz.so.1.3.2" is for EM_AARCH64 (183) instead of EM_X86_64 (62)

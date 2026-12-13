@@ -64,6 +64,13 @@ if __name__ == "__main__":
     ap = os.path.join(root, "lib", "node_modules", "@deepseek-ai",
                       "dsh-host-apiproxy", "lib", "index.js")
     if not os.path.isfile(ap):
-        print(f"WARN: apiproxy not found at {ap}")
+        # 0.3.0 起上游把 openPath 移到 dsh-native-command / dsh-host-open-in-app，并由
+        # canOpenNativePath() 在 android 上返回 false（UI 不再提供原生打开），因此无需补丁。
+        native = os.path.join(root, "lib", "node_modules", "@deepseek-ai",
+                              "dsh-native-command", "lib", "index.js")
+        if os.path.isfile(native):
+            print("D2: 0.3.0+ layout detected (canOpenNativePath gates android); no patch needed")
+        else:
+            print(f"WARN: apiproxy not found at {ap}")
         sys.exit(0)
     patch(ap)

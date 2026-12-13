@@ -22,14 +22,6 @@ import java.io.File
  */
 object ShellProfiles {
 
-    /** 终端会话可选的一项（标题 + 生成 spec 的闭包） */
-    data class Profile(
-        val id: String,
-        val title: String,
-    )
-
-    const val ID_ANDROID = "android"
-
     /** Android 侧会话（引擎环境 / toybox 回落） */
     fun androidSpec(ctx: Context): ShellSpec {
         val root = EngineConfig.engineRoot(ctx)
@@ -100,14 +92,4 @@ object ShellProfiles {
         return spec
     }
 
-    /** 当前可用的 profile 列表（只剩 Android 侧一种） */
-    fun profiles(ctx: Context): List<Profile> = listOf(Profile(ID_ANDROID, "Android"))
-
-    /**
-     * 按 profile id 取 spec。
-     *
-     * 旧版本可能把 `alpine`/`ubuntu` 之类的 id 存进 SharedPreferences，
-     * 现在一律回落到 Android 会话，避免升级后终端打不开。
-     */
-    fun specFor(ctx: Context, profileId: String): ShellSpec = androidSpec(ctx)
 }

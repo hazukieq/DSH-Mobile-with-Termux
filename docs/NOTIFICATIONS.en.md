@@ -1,7 +1,6 @@
 # Notifications and background behavior
 
-> DSH Mobile posts notifications in three situations: agent task status, the AI operating the
-> device for a long sequence, and LAN WebUI being enabled. "Exit" also truly ends the UI and
+> DSH Mobile posts notifications for agent task status and long sequences of device actions. "Exit" also truly ends the UI and
 > releases memory. This document covers where each notification comes from, how often it appears,
 > and how to turn it off.
 
@@ -11,12 +10,10 @@
 |---|---|---|---|
 | `engine` | Engine status | LOW (persistent) | foreground service: ready/starting; carries the **Exit** action |
 | `agent_notify` | Agent notifications | DEFAULT | task-complete pushes; progress for long accessibility sequences |
-| `lan_web` | LAN WebUI | LOW | persistent "is on" reminder with a **Stop** action |
 | `dsh_progress` | Task progress | LOW | Notification-mode progress; finished snapshots clear after about 2 minutes |
 
 Android 13+ requires notification permission. Without it:
 - the foreground service still runs (its notification is just invisible);
-- the LAN proxy **keeps working** but no reminder appears;
 - agent notifications (`/notify`) degrade to the foreground service's status line.
 
 ## 2. Long accessibility-sequence notification
@@ -44,20 +41,13 @@ The agent can call the local bridge `POST /notify` (or the `notify` command):
 Without notification permission it degrades to the foreground service status line rather than
 disappearing silently.
 
-## 4. LAN-enabled reminder
-
-See [LAN_WEBUI.en.md](LAN_WEBUI.en.md): once the proxy is verified, a persistent notification with
-a **Stop** action appears. Stopping (notification button / settings toggle / engine exit) removes
-it in the same breath.
-
-## 5. What "Exit" actually does
+## 4. What "Exit" actually does
 
 **Exit** in the foreground-service notification is an *explicit user exit*, strictly distinguished
 from "engine crashed / reclaimed by the system":
 
 1. stop the engine (graceful, up to 3 s);
-2. stop **independent child processes**: the LAN proxy (node, port 3090) and the local inference
-   service (llama-server);
+2. stop **independent child processes**: the local inference service (llama-server);
 3. finish the main task (`finishAndRemoveTask`) → `onDestroy` → **destroy the WebView**;
 4. tear down the floating overlay, periodic refreshes and timers;
 5. remove the foreground-service notification.
@@ -69,17 +59,17 @@ only the engine leaves that memory parked in the background.
 teardown) does not. Reopening the app after an exit shows the normal "Start engine" state — it does
 not instantly close.
 
-## 6. Floating progress
+## 5. Floating progress
 
 The ball/card shows engine-event progress, app actions, session title and elapsed time.
 It uses the connected accessibility service when available, otherwise application overlay permission.
 There is no listening/microphone state. See [PROGRESS_OVERLAY.md](PROGRESS_OVERLAY.md).
 
-## 7. FAQ
+## 6. FAQ
 
 | Symptom | Cause / fix |
 |---|---|
 | No notifications at all | check notification permission (Android 13+) and per-channel settings / Do Not Disturb |
 | No notification while the AI works | fewer than 3 steps; screen reads don't count; `/loop/run` qualifies immediately |
-| Notification never disappears | it auto-dismisses 10 s after the last action; persistent ones (engine/LAN) are meant to stay |
-| Processes remain after exit | check EngineService, LanWebProxy and LocalModel shutdown logs; inspect remaining PIDs |
+| Notification never disappears | it auto-dismisses 10 s after the last action; persistent ones (engine) are meant to stay |
+| Processes remain after exit | check EngineService and LocalModel shutdown logs; inspect remaining PIDs |

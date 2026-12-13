@@ -30,6 +30,7 @@ run "i18n 一致性"      python3 scripts/check-i18n.py
 run "文档端点/子命令"   python3 scripts/check-doc-endpoints.py
 run "开发文档未随包"    python3 scripts/check-bundled-docs.py
 run "悬浮窗避让边界"    python3 scripts/check-overlay-avoid.py
+run "工具部署/资产边界" python3 scripts/check-tool-assets.py
 run "内置 pnpm 完整性"  python3 scripts/check-bundled-pnpm.py
 run "引擎升级回归"      python3 -m unittest discover -s scripts/tests -p test_engine_upgrade.py
 run "纪律技能布局"      python3 scripts/check-agent-skills.py
@@ -57,7 +58,10 @@ if [ ! -f "$APK" ]; then FAIL+=("APK 存在"); echo "  FAIL $APK 不存在"; els
   run "任务纪律资产"    has assets/skills/task-execution-discipline/SKILL.md
   run "纪律提醒插件"    has assets/android-plugins/discipline.mjs
   run "路径映射预载层"  has lib/arm64-v8a/libdshpathmap.so
+  run "PTY 适配器资产" has assets/runtime-overlay/lib/node_modules/node-pty/lib/index.js
   run "产物文档"        has assets/docs/SECURITY-AUDIT.md
+  run "无设备端编译工具链" nothas "assets/android-stub/"
+  run "无下线功能资产"  nothas "assets/(gates/say$|tools/|runtime/|extensions/|docs/LAN_WEBUI(\.en)?\.md$)"
   run "无开发文档"      nothas "assets/docs/(ANDROID-CLI|refactor_guide|code_review|AI_CONTEXT)"
 fi
 fi

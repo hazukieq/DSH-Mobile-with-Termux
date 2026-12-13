@@ -33,12 +33,22 @@ description: DSH Mobile 操作其他 App 界面的点击纪律。读 scr dump �
 - 瞬时控件先规划，再用一条 `/act` 执行必要动作、等待与 shot/expect；不要在每步之间 dump 到控件消失。
 - 普通模式即可点击；失败不授权切 Root/Shizuku。按用户约束和当前能力换路。
 
-## 4. 回执决定下一步
+## 4. 动态表单与批量操作
+
+- 新循环先做一条代表性动作，读完整回执，再验证页面实际位移或目标状态；方向不符就停，不用多次重试试出方向。
+- swipe 的起止是手指坐标；手指向上通常使页面向下浏览。用当前内容位移核实，靠近页面顶部时防止下拉刷新，不在边界继续盲滑。
+- 同一题的控件范围由该题和下一题的真实边界确定，不能用固定高度窗口跨题搜选项。排除当前浏览器工具栏、系统栏与键盘，不套用某台设备的固定 y 阈值。
+- 复选框、单选与提交属于有副作用动作：先确认已选状态，不重放整批。树的 checked 不能表达控件状态时，用当前目标区域原图验证；别把恒为 false 当可靠未选。
+- 页面每次点击可能重绘，批量前先验证稳定性；重绘后重新定位下一项。/act 等手势完成可防止手势互相取消，但不能保证旧坐标仍正确。
+- 分段完成后核对该段状态并记进度；不要只凭“全部派发”交付。滚动/点击失败时保留最近回执和进度证据。
+
+## 5. 回执决定下一步
 
 读原始回执及当前返回的 `ok/error/failedAt`、`via`、`sent/dispatchedAt`、`hint/ownOverlayHint`、
 `window`、`staleFullScreenNode`、`foregroundChanged`、`verified` 等字段。字段未返回不等于 false。
 
-- `ok:true` / `dispatched:true` 只证明派发；若用户目标是选中/输入/跳转，等稳定后用目标文本、`checked`、焦点或期望页面验证一次。
+- `ok:true` / `dispatched:true` 不证明目标状态；/act 的 gestureCompletion:completed 也只证明手势结束。
+  未配置 expect 时 /act 返回 verified:false、verificationPerformed:false、verifyHow:none，表示未自动验证，并非动作失败；若用户目标是选中/输入/跳转，等稳定后用目标文本、`checked`、焦点或期望页面验证一次。
   `scr changed` 只证明画面变化，不能单独证明选中了正确目标；`changed:false` 也不能否定本来已经满足的目标状态。
 - 用户仅要求一次点击，或动作已经成功交接时，不追加验证。按 `task-execution-discipline` 的交接规则结束该动作链。
 - `window.target/window.all` 是落点窗口诊断，不是前台切换或操作生效证明。

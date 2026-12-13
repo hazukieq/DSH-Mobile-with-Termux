@@ -17,7 +17,6 @@ App 内 agent 首读 `assets/agents/DSH-MOBILE.md`。随包文档以
 - `NOTIFICATIONS.md` / `.en.md`：通知读取与发送。
 - `PAYMENT-LINKS.md`：支付链接交接。
 - `TERMINAL_AND_LINUX.md` / `.en.md`：内置终端与 Termux 环境。
-- `LAN_WEBUI.md` / `.en.md`：局域网代理。
 - `ENGINE_RESTART.md`：受控引擎重启与返回行为。
 - `ENGINE-BUILD.md`、`CROSS_COMPILE.md`：引擎闭包与原生依赖构建。
 - `DEVELOPMENT-ENV.md`：构建环境与验证入口。

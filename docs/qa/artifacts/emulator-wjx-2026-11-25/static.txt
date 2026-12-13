@@ -1,0 +1,14 @@
+== 1/4 静态门禁
+  OK   i18n 一致性
+  OK   文档端点/子命令
+  OK   开发文档未随包
+  OK   悬浮窗避让边界
+  OK   工具部署/资产边界
+  OK   内置 pnpm 完整性
+  OK   引擎升级回归
+  OK   纪律技能布局
+  OK   纪律提醒回归
+== 2/4 构建 release APK
+  SKIP (--static)
+
+PASS (9 项)

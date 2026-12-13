@@ -376,7 +376,7 @@ class EngineSupervisor(private val ctx: Context) {
                 _state.value = State.Installing
                 withContext(Dispatchers.IO) {
                     var lastPct = -1
-                    RuntimeInstaller(ctx).ensureInstalled { frac ->
+                    BootstrapInstaller.ensure(ctx) { frac ->
                         // 仅整 1% 变化时发布，避免 2 万次无效状态更新
                         val pct = (frac * 100).toInt()
                         if (pct != lastPct) {
@@ -479,11 +479,6 @@ class EngineSupervisor(private val ctx: Context) {
                         // 服务端返回纯文本 "dsh web authentication required"（白屏）。
                         // 所以健康态先放行，token 迟到时补发一次 state（UI 会据此重载）。
                         if (tokenUrl == null) retryTokenUrlWhenReady()
-                        // 运行时热更新（2026-10-18）：健康启动的这一刻回收上一版 engine.old
-                        // （apply 成功时登记的 .runtime-reclaim 决定要不要真删）。放在这里而不是
-                        // apply 自己的健康等待里 —— apply 那次不能删，回滚点必须活到下一次启动。
-                        // 内部 runCatching，任何异常都不影响启动。
-                        RuntimeUpdater.onEngineHealthy(ctx)
                         // Shizuku 模式：引擎就绪后启动 ADB 级访问桥（shz 包装器回呼用）；其他模式自动关停
                         withContext(Dispatchers.IO) {
                             ShizukuHttpBridge.start(ctx, EngineConfig.DEFAULT_PORT)
@@ -518,13 +513,6 @@ class EngineSupervisor(private val ctx: Context) {
                 } else {
                     deterministicFailure = failureSignature(null)
                 }
-            } catch (e: EngineArchMismatchException) {
-                // 确定性故障（v1.3.3，issue #23）：APK 里带的 runtime 就是错的架构，
-                // 重试多少次都必然失败 —— 直接进 Failed 并说清原因，别让用户看着
-                // 「连续 14 次启动失败」的模糊文案反复重装。
-                Log.e(TAG, "runtime architecture mismatch — stopping (retrying cannot help)", e)
-                _state.value = State.Failed(ctx.getString(R.string.error_runtime_arch_mismatch))
-                return
             } catch (e: Exception) {
                 if (userStop) break
                 Log.e(TAG, "supervision failure", e)
@@ -795,8 +783,6 @@ class EngineSupervisor(private val ctx: Context) {
      *  ② su 兜底 pkill（Root 模式的孤儿）—— 用 `findSu` 覆盖 Magisk/KernelSU 路径；
      *  ③ **兜底再确认**：清完仍被占就再补一轮，并把结果写进日志（不再静默）。
      *
-     * ⚠️ 必须排除 LAN 反向代理（`lan-web-proxy`）：它的 cmdline 里同样含
-     * `files/engine/bin/node`，误杀会让「局域网访问」在每次引擎重启后静默失效。
      */
     /**
      * Root 模式孤儿清理改用**脚本文件**执行，不再拼一长串带引号的 shell。
@@ -817,7 +803,7 @@ class EngineSupervisor(private val ctx: Context) {
               c=${'$'}(tr '\0' ' ' < "${'$'}p/cmdline" 2>/dev/null) || continue
               case "${'$'}c" in
                 *dsh-engine/node-bin*)
-                  case "${'$'}c" in *lan-web-proxy*) ;; *) echo "kill ${'$'}n"; kill -9 "${'$'}n" 2>/dev/null;; esac
+                  echo "kill ${'$'}n"; kill -9 "${'$'}n" 2>/dev/null
                   ;;
               esac
             done
@@ -879,16 +865,6 @@ class EngineSupervisor(private val ctx: Context) {
     private fun cleanupOrphanEngine() {
         if (!portInUse()) return
         reclaimPort()
-    }
-
-    /** 稳定窗：windowMs 内进程退出返回 false（启动失败），挺过窗口返回 true */
-    private suspend fun awaitStable(proc: EngineProcess, windowMs: Long): Boolean {
-        val deadline = System.currentTimeMillis() + windowMs
-        while (System.currentTimeMillis() < deadline) {
-            if (proc.exitFuture.isDone) return false
-            delay(250)
-        }
-        return !proc.exitFuture.isDone
     }
 
     /** 轮询 http://127.0.0.1:port 直到响应/超时/子进程提前死亡 */

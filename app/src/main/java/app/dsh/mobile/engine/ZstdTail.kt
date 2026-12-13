@@ -6,26 +6,9 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * zstd 多帧会话解压（v1.2.105）。
- *
- * ## 为什么需要（设备实测「decompress failed: session.v4.jsonl.zstd」）
- * dsh 的会话日志是**多帧串联容器**：`dsh-session-persistence-jsonl` 把 header
- * 压成第一帧，之后每批事件各压一帧（源码注释：backend owns a concatenated-frame
- * container so it can append and recover batches without exposing compression
- * mechanics）。
- *
- * 而 **Node 的 zstd API 只认第一帧** —— `zstdDecompressSync(整个文件)` 与
- * `createZstdDecompress()` 流式**都只吐第一帧**（2026-10-09 本地实测确认），
- * 而第一帧按设计**只有 header、没有对话内容**。于是悬浮条永远拿不到正文：
- * 解出来是 `{"type":"header",...}`，SessionTail 解析后为空 → 条上一片空白。
- *
- * 帧边界**必须完整解析**：magic 4 字节在压缩数据里可能巧合出现，扫 magic 会切错。
- * [SCRIPT] 里的扫描逻辑照搬 dsh 的 `scanZstdFrames`（frame header descriptor +
- * 逐块 block header 走到 last block）—— 属事实性结构，照抄即正确。
- *
- * ## 其他两处一起修的坑
- * - **超时 8s → 20s**：大会话整体解压 + 管道传输，8 秒在真机上不够。
- * - **失败原因回传**：返回值带诊断串，悬浮条能直接显示「为什么解不开」。
+ * Decode complete frames from concatenated zstd session logs using the engine's Node runtime.
+ * The first frame may contain only a header. Frame boundaries are parsed rather than found
+ * by scanning magic bytes, which can also occur inside compressed payloads.
  */
 object ZstdTail {
 

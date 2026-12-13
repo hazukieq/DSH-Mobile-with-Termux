@@ -42,7 +42,7 @@ pip install --no-binary :all: --no-build-isolation <pkg>
 
 - `--no-build-isolation`：避免 pip 在临时 venv 里重新装一遍 setuptools（会再次触发缺 wheel）。
 - `--no-binary :all:` 对**所有**依赖生效；只想对目标包生效时改用 `--no-binary=<pkg>`。
-- 编译产物落在 `$PREFIX/lib/python3.12/site-packages/`，重装 App 会随前缀一起重来，所以关键包建议写进 `scripts/build-runtime-app-prefix.sh` 的 `PKGS`/pip 列表，随运行时一起产出。
+- 编译产物保存在当前 Termux 前缀；卸载或清除数据前备份源码、构建参数和依赖清单。
 - Rust 扩展：`pkg install rust` 后直接 `pip install <pkg>`（maturin 会检测到 `aarch64-linux-android` 目标）。
 
 **耗时参考**：numpy 约 12–20 分钟（vivo V2520A），scipy 30 分钟以上；纯 C 小包 1–3 分钟。
@@ -138,7 +138,7 @@ Termux 官方仓库里已有大量预编译科学包，**先 `pkg search python-
 
 ## 4. 在本项目里怎么落地
 
-1. 长期需要的包写进 `scripts/build-runtime-app-prefix.sh` 的 `PKGS`（apt 包）或该脚本末尾的 pip 列表，随运行时 zip 一起产出，设备端零等待。
+1. 长期需要的依赖通过当前 Termux 的 `pkg`/`pip` 安装，并保留可重复执行的安装清单。
 2. 只需要在单台设备上临时补的包，直接 §1 设备编译；编完记得 `pip freeze` 记录版本，否则下次重装前缀就丢了。
 3. agent 侧执行编译类任务时，先跑 `pkg install` 再 `pip install --no-binary :all:`，并把 `CFLAGS=-O2 -fPIC` 写进环境变量，避免默认 `-O0` 编出大而慢的 `.so`。
 4. 编译期间建议 `termux-wake-lock`（App 内：设置 → 后台进度提示 → 保持唤醒），避免息屏被杀。

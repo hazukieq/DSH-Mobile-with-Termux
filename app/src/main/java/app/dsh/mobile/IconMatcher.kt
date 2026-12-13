@@ -91,13 +91,6 @@ object IconMatcher {
         return best?.takeIf { it.score >= MIN_SCORE }
     }
 
-    /** 批量识别（一次截图多个区域——避免重复截屏） */
-    fun identifyAll(
-        ctx: Context,
-        shot: Triple<IntArray, Int, Int>,
-        rects: List<Rect>,
-    ): List<Hit?> = rects.map { identify(ctx, shot, it) }
-
     // ---------------- 内部 ----------------
 
     /** Bitmap → 32×32 灰度（区域平均降采样） */

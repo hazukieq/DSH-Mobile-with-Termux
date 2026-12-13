@@ -295,7 +295,7 @@ def main():
     text(canvas, (badge_x + 16, badge_y + 35), "127.0.0.1:3080", 14, (204, 223, 249), "mono")
     text(canvas, (1050, 812), "REAL APP. REAL CAPABILITY.", 10, (86, 120, 166), "medium", tracking=1.5)
     line(canvas, [(100, 770), (720, 770)], (34, 49, 71), .7)
-    text(canvas, (100, 798), "github.com / Soodok / Deepseek-Harness-Local-Android", 12, (116, 139, 172), "regular")
+    text(canvas, (100, 798), "github.com / hazukieq / DSH-Mobile-with-Termux", 12, (116, 139, 172), "regular")
     text(canvas, (100, 824), "OPEN SOURCE  /  MIT  /  COMMUNITY PROJECT", 9.5, (82, 108, 144), "medium", tracking=1.3)
     image = canvas.convert("RGB")
     image.save(ROOT / "dsh-mobile-github@2x.png", optimize=True)

@@ -163,9 +163,6 @@ object SessionReader {
         return out.sortedByDescending { it.lastActiveAt }
     }
 
-    /** 最后活跃的会话（无则 null） */
-    fun lastActive(ctx: Context): SessionInfo? = list(ctx).firstOrNull()
-
     /**
      * 解析会话内容，补上「最后一条用户消息 / 助手消息」。
      * 需要解压 + 逐行解析，较重，调用方应在后台线程做。
@@ -217,7 +214,6 @@ object SessionReader {
             // 服务进程），那里**没有**引擎的库路径 —— 缺了它 node 直接链接失败退出
             // （`CANNOT LINK ... libz.so.1 not found`），表现为解压永远失败：
             // turn/end 通知不触发、语音发送目标报不出来。
-            // SessionTail 已按同样方式修过，这两处当时漏了。
             // 库路径从 node 自身位置反推（<root>/bin/node → <root>/lib），
             // 这样无需改函数签名、也不依赖 ctx
             val pb = ProcessBuilder(node, "-e", script, f.absolutePath)

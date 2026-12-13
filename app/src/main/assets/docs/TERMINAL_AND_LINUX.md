@@ -43,6 +43,7 @@
 |---|---|
 | Esc / Tab / ^C / ^D / ^L / ^Z / Home / End / PgUp / PgDn / 方向键 | 屏幕底部额外按键条（可横向滑动） |
 | 字号 ± | 菜单 ⋮ → Font size ±（8–26sp，持久化） |
+| 双指缩放字号 | 终端区域内两指开合（8–26sp；手势结束时一次性 `resize()` 并写入偏好） |
 | 复制全部输出 | 菜单 ⋮ → Copy all output（回滚 + 当前屏，末尾连续空行折叠） |
 | 粘贴 | 菜单 ⋮ → Paste（走系统剪贴板，不经过 IME） |
 | 滚动回看 | 手指**下滑** = 看更早的输出，**上滑** = 回到更新输出；回看时右上角显示 `↓ 行数` |
@@ -50,6 +51,10 @@
 | 新会话 | 顶栏 ＋ |
 
 - **返回键 / 顶栏 ←**：正在回看历史时先回到底部，再按一次才退出终端。
+- **实体键盘 ESC**：只把 `0x1B` 写给 shell/全屏程序（vim/less 退插入模式、fzf 退出），
+  **不会关闭终端页**。部分 ROM（vivo OriginOS 智能键盘的「ESC 一键返回」）在系统层把实体
+  ESC 报成 `BACK`；App 按「来自实体键盘设备」识别这类 BACK 并同样当 ESC 处理。
+  退出页面用顶栏 ← 或导航栏/手势返回（它们是系统注入的 BACK，行为不变）。
 - **软键盘**：键盘打开时，系统仍会先用返回键收起键盘（与系统终端一致），第二次才由 App 处理。
 - **输入**：IME 走 `commitText`；硬件键盘与 `adb shell input text` 走 `KeyEvent`，
   可打印字符取自 `event.unicodeChar` 与 `ACTION_MULTIPLE` 的 `characters`，直接写 PTY。
@@ -160,7 +165,7 @@ dsh-update howto                         # 打印「自己编译上游 dsh」的
   上游版本只供参考，不等于 Android 适配包可下载。
 - `--manifest <URL或路径>` 优先于 `DSH_ENGINE_MANIFEST` 环境变量；显式来源失败时不回落其他来源。
 - `bash scripts/build-engine-closure.sh --download-base <资产目录URL> ...` 可生成 tar 与
-  `<out>.manifest.json`；全量入口 `bash scripts/build-engine-bundle.sh ...` 也生成 feed。
+  `<out>.manifest.json`；全量入口 `bash scripts/build-engine-layer.sh ...` 也生成 feed。
   这些命令仅构建，需手动上传 tar 和清单后才可供 `pull` 使用。完整流程见 ENGINE-BUILD.md。
 
 
@@ -176,12 +181,12 @@ node-pty shim  ──HTTP──▶ AgentBridge /pty/{open,write,resize,kill,clos
 ```
 
 - **shim**：`assets/runtime-overlay/lib/node_modules/node-pty/`，由
-  `EngineConfig.applyRuntimeOverlays()` 每次引擎启动时覆盖进引擎树（幂等；只在目标不是
+  `AndroidOverlay.applyRuntimeOverlays()` 每次引擎启动时覆盖进引擎树（幂等；只在目标不是
   原生 node-pty 时覆盖）。`spawn()` 保持**同步**语义：用子 node 进程做一次 HTTP open，
   父进程 `execFileSync` 等它（引擎在 spawn 返回后立刻读取 `terminal.pid`）。
 - **桥**：每会话一个 reader 线程 + 每会话 512 KB 环形缓冲（绝对序号 `seq`），
   `GET /pty/read?id&seq&timeout` 长轮询取增量（base64）；进程结束后返回 `exit_code/signal`。
-- **进程检查器**：`EngineConfig.patchEngineForAndroid()` 在引擎启动时按**内容锚点**扫描
+- **进程检查器**：`AndroidOverlay.patchEngineForAndroid()` 在引擎启动时按**内容锚点**扫描
   `@deepseek-ai/dsh-subprocess-local/lib/*.js`（文件名带内容哈希，不能写死），把
   `if (platform === "linux")` 改成 `linux || android`。Android 有 `/proc`，检查器可用；
   幂等，运行时升级后自动按新文件重打。
@@ -204,7 +209,6 @@ node-pty shim  ──HTTP──▶ AgentBridge /pty/{open,write,resize,kill,clos
 - `pkg` / `apt` 依赖 bootstrap 解压完成；首启后台进行，期间 shell 可用、包管理暂不可用。
 - 引擎热更新只换引擎层，不改 APK、`dsh-home`、`workspaces` 和已有会话；回滚点只保留
   一次 `apply` 的机会，之后 `.engine-prev` 被清掉。
-- WebUI 侧边栏终端依赖引擎健康（`:3080`）与 overlay 覆盖成功。
 - 与官方 Termux 同包名、不同签名，不能共存。
 
 ## 七、排错
@@ -215,7 +219,7 @@ node-pty shim  ──HTTP──▶ AgentBridge /pty/{open,write,resize,kill,clos
 | 终端显示乱码 | 确认 `TERM=xterm-256color`（App 内固定注入） |
 | `pkg` / `apt`: not found | bootstrap 尚未解压完成，稍后重试；检查 `$PREFIX/bin/apt` |
 | WebUI 侧边栏报 `terminal inspection is unsupported on platform android` | 引擎补丁未生效：重启引擎，确认运行时版本 |
-| WebUI 侧边栏报 `node-pty unavailable in this Android build` | overlay 未覆盖：重启引擎让 `applyRuntimeOverlays()` 重跑 |
+| WebUI 侧边栏报 `node-pty unavailable in this Android build` | 适配器未部署；重启后检查 runtime overlay 日志 |
 | `dsh-update check` 显示 `feed: unavailable` | 本仓库还没有该 dsh 版本的适配引擎包；等待适配包发布，或用含新引擎的 APK 升级 |
 
 ### dsh-update 现在同时换「JS 闭包」与「原生库」（v2.5.62 起）

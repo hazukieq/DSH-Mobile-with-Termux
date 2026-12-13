@@ -49,14 +49,14 @@ only test:
 - **Not needed**: launching/jumping to an app (`/launch`, `/launch-intent`, `/open`, `/activity`),
   waiting for **our own** app to come back (`wait-app com.termux`, which watches our Activity
   lifecycle), our own window screenshot (`appshot`, PixelCopy), sharing and files (`native share`,
-  `/open/file|folder|share`), media playback, notifications, TTS, engine/plugin/PTY/runtime, and
+  `/open/file|folder|share`), media playback, notifications, engine/plugin/PTY/runtime, and
   metadata operations on the memory system. With accessibility off they **keep working**.
 
 So ordinary chat, opening apps, sharing files, playing audio and the background engine do not depend
 on accessibility; only "the AI operating another app" does. When the service is off, do the ordinary
 part first, then either ask the user to enable it (`POST /a11y/enable` opens system settings) or
 route around it (user taps themselves, `/launch` hand-off, `appshot` for our own window,
-`notify`/`say` for output). The full classification and maintenance rules are in
+`notify` for output). The full classification and maintenance rules are in
 [A11Y-SCOPE.en.md](A11Y-SCOPE.en.md) (Chinese: [A11Y-SCOPE.md](A11Y-SCOPE.md)).
 
 ## 1. What it can do
@@ -72,7 +72,7 @@ With the accessibility service on, the agent gains (all without Root or ADB):
 | **Keys / waits** | Back, Home, Enter and other system keys; wait for the UI to settle, for text to appear or for a page to load (not a fixed sleep) |
 | **Composition** | repeat N times, repeat-until, conditionals (`when`), back-stack retreat, data collection |
 
-Device actions such as launch / Intent, sharing, media, notifications and TTS **do not** need
+Device actions such as launch / Intent, sharing, media, notifications **do not** need
 accessibility (see the previous section) — they use plain `startActivity` / Intent / system-service
 paths. This section lists what accessibility **adds**; it is not a precondition for those actions.
 The capabilities are expressed as **21 action primitives** sent once to the local closed-loop executor.
@@ -254,7 +254,9 @@ return the same fields:
 - Every bridge call (`/act`, `/gesture`, `/tap`, `/share`, `/launch`, `/open`, …) must have its
   receipt read immediately: `ok` / `error` / `verified` / `changed` / `opened` / `handoff` /
   `ownOverlay` / `window`.
-- `ok:false`, `verified:false`, `changed:false`, `opened:false` are always failures, never successes.
+- `ok:false`, `opened:false`, or `verified:false` after an actual verification must not count as
+  goal success. `verificationPerformed:false` means no automatic verification occurred;
+  `changed:false` only means the screen did not change. Check the requested target state.
 - `command >/dev/null` must not discard receipts; wrap them with a summariser (e.g. `actq`) when
   output is too verbose.
 - `handoff:true` actions (share / open / launch) must never be retried — a retry repeats the side
@@ -269,3 +271,18 @@ return the same fields:
   compute coordinates on the preview.
 - Use `scr tap --shell` (Shizuku/Root) only when system-level injection is needed; normal taps prefer
   node semantics or `/act` transactions.
+
+## 12. Action completion and form verification
+
+`/act` waits for each injected gesture's completion callback before starting the next step or
+checking an expectation. A cancelled/rejected/timed-out gesture stops the remaining batch,
+even with `onFail:continue`. This does not wait for a web page to finish redrawing. Refresh the
+next target after a redraw; confirm the selected state separately.
+
+Without `expect`, an action may succeed with `verified:false`, `verificationPerformed:false`,
+`verifyHow:"none"`. `gestureCompletion:"completed"` reports input completion, not goal success.
+The standalone `/gesture` endpoint retains asynchronous dispatch semantics.
+
+The app CDP bridge covers its own WebViews. A popup is transient and external navigation may
+hand off to another app; do not treat it as a generic browser. If cross-app UI needs an unavailable
+accessibility service, explain the blocker and request user activation instead of probing popups.

@@ -44,11 +44,14 @@ const bridge = path.join(here, 'lib/node_modules/@deepseek-ai/dsh-llm/lib');
 fs.mkdirSync(bridge, { recursive: true });
 fs.writeFileSync(path.join(bridge, '../package.json'), '{"type":"module"}');
 fs.writeFileSync(path.join(bridge, 'index.js'), `export { createUserMessage } from ${JSON.stringify(pathToFileURL(live).href)};`);
+// Isolate the selected mode from the user's live engine configuration.
+process.env.DSH_HOME = here;
+fs.writeFileSync(path.join(here, '.dsh-discipline.json'), '{"mode":"every"}');
 const plugin = await import('./android-plugins/discipline.mjs');
 let hook;
 await plugin.apply({ on(event, callback) { assert.equal(event, 'agent/pre-step'); hook = callback; } });
 assert.equal(typeof hook, 'function', 'plugin did not register against the live engine factory');
-const { createUserMessage } = await import(pathToFileURL(live).href);
+const { createUserMessage, createToolResultMessage } = await import(pathToFileURL(live).href);
 const user = createUserMessage({ content: [{ type: 'text', text: '只打开页面给我，不要继续操作' }], source: { kind: 'user' } });
 const agent = { inject() { assert.fail('must not queue context'); }, steer() { assert.fail('must not steer'); } };
 const entered = { kind: 'enter', messages: [user] };
@@ -72,7 +75,23 @@ const rejected = { kind: 'reject' };
 assert.equal(await invoke(3, 1, rejected), rejected);
 const empty = { kind: 'enter', messages: [] };
 assert.equal(await invoke(3, 1, empty), empty);
-console.log(`PASS: real engine createUserMessage; initial/periodic/new-turn/steering reminder; no duplicate or rejected/empty-step work; uid=${process.getuid()}`);
+let triggerHook;
+plugin.installReminders({ on(event, callback) { assert.equal(event, 'agent/pre-step'); triggerHook = callback; } },
+    createUserMessage, 'Read receipts.', { mode: 'trigger' });
+const trigger = (step, decision) => triggerHook({ agent, turn: 1, step, signal: new AbortController().signal }, async () => decision);
+await trigger(1, entered);
+const receipt = createToolResultMessage({ callId: 'a11y-test', isError: false,
+    content: [{ type: 'text', text: '{"ok":false,"error":"a11y_off"}' }] });
+assert.equal(receipt.role, 'tool');
+const failed = { kind: 'enter', messages: [receipt], startsRequestSeries: false };
+const reminded = await trigger(2, failed);
+assert.equal(reminded.messages[0], receipt);
+assert.equal(reminded.startsRequestSeries, false);
+assert.ok(Object.isFrozen(receipt));
+assert.match(reminded.messages[1].content[0].text, /不是外部浏览器替代通道/);
+assert.equal(await trigger(2, failed), failed);
+assert.equal(await trigger(3, failed), failed);
+console.log(`PASS: real engine user/tool message factories; every/trigger modes; capability reminder; receipt identity; no duplicate or rejected/empty-step work; uid=${process.getuid()}`);
 '''
     try:
         with tempfile.TemporaryDirectory(prefix='dsh-discipline-fixtures-') as temporary:

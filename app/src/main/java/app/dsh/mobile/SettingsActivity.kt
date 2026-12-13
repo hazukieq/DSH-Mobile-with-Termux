@@ -17,9 +17,6 @@ import android.widget.Toast
 import app.dsh.mobile.engine.EngineConfig
 import app.dsh.mobile.engine.PrivMode
 import app.dsh.mobile.engine.Privilege
-import app.dsh.mobile.engine.RuntimeUpdater
-import app.dsh.mobile.engine.TtsManager
-import app.dsh.mobile.engine.LanWebProxy
 
 /**
  * 独立设置页（MIUI 分组卡片风格，替代原先的悬浮菜单）。
@@ -76,81 +73,6 @@ class SettingsActivity : Activity() {
 
         rikka.shizuku.Shizuku.addRequestPermissionResultListener(shizukuPermListener)
 
-        // —— 扩展：局域网访问 WebUI（v1.2.160/v1.2.161）——
-        // 独立端口 3090 的反向代理，让同网段设备用原生 WebUI 连上本机引擎。
-        // 验证码改为 **6 位数字 + 每次开启重新随机**，
-        // 生成后**自动复制到剪贴板**，且**只在应用内显示一次**（退出再进设置不显示）。
-        val swLan = findViewById<android.widget.Switch>(R.id.swLanWeb)
-        val lanSub = findViewById<android.widget.TextView>(R.id.lanWebSub)
-        // ⚠️ v1.2.162 实测修复（用户反馈"关闭时显示网址、开启时反而不显示"）：
-        // 旧实现用 LanWebProxy.isRunning() 判断 —— 但代理的启停都是**异步**的
-        // （拉起要 1-3s，停止要等进程回收）→ 点开关的瞬间读到的还是旧状态，
-        // 表现正好相反。改为**以开关自身的状态为准**（用户看到的就是他点的那个状态），
-        // 地址只在该状态为"开"时展示。
-        // **行内不再保留验证码** —— 验证码只在开启时的
-        // 提示框里显示一次，避免长期驻留。行内只显示说明与访问地址。
-        fun lanSubText() {
-            val on = swLan.isChecked
-            val addr = "http://" + (LanWebProxy.lanAddress() ?: "?") + ":" + LanWebProxy.PORT
-            lanSub.text = if (!on) getString(R.string.setting_lan_web_sub)
-            else getString(R.string.setting_lan_web_sub) + "\n\n" + addr
-        }
-        /** 复制到剪贴板（6 位码，方便直接粘到电脑上） */
-        fun copyCode(code: String) {
-            runCatching {
-                val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE)
-                    as android.content.ClipboardManager
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("DSH LAN code", code))
-            }
-        }
-        swLan.isChecked = DshApp.lanWebEnabled(this)
-        // 验证码只在**刚生成时**用提示框展示一次（行内不再保留）。
-        val pendingShown = DshApp.lanWebPwPending(this)
-        if (pendingShown && DshApp.lanWebEnabled(this)) {
-            val c = DshApp.lanWebPassword(this)
-            runCatching {
-                LanAccessDialog.show(
-                    this, c,
-                    "http://" + (LanWebProxy.lanAddress() ?: "?") + ":" + LanWebProxy.PORT,
-                )
-            }
-            DshApp.markLanWebPwShown(this)   // 只显示一次
-        }
-        lanSubText()
-        swLan.setOnCheckedChangeListener { _, checked ->
-            if (checked) {
-                AlertDialog.Builder(this)
-                    .setTitle(R.string.setting_lan_web)
-                    .setMessage(R.string.lan_web_consent)
-                    .setPositiveButton(android.R.string.ok) { _, _ ->
-                        DshApp.setLanWebEnabled(this, true)
-                        // 每次开启都重新生成 6 位验证码
-                        val code = DshApp.regenerateLanWebPassword(this)
-                        // 改用「提示框」展示 —— 验证码显著、可点复制；
-                        // 访问地址紧贴其下（小字、也可复制）；行内不再保留验证码。
-                        runCatching {
-                            LanAccessDialog.show(
-                                this, code,
-                                "http://" + (LanWebProxy.lanAddress() ?: "?") + ":" + LanWebProxy.PORT,
-                            )
-                        }
-                        lanSubText()
-                        DshApp.markLanWebPwShown(this)
-                        Thread({
-                            runCatching { LanWebProxy.start(code) }
-                                .onFailure { android.util.Log.w("Settings", "lan proxy: ${it.message}") }
-                        }, "lan-start").apply { isDaemon = true }.start()
-                    }
-                    .setNegativeButton(android.R.string.cancel) { _, _ -> swLan.isChecked = false }
-                    .setOnCancelListener { swLan.isChecked = false }
-                    .show()
-            } else {
-                DshApp.setLanWebEnabled(this, false)
-                Thread({ runCatching { LanWebProxy.stop() } }, "lan-stop").apply { isDaemon = true }.start()
-                lanSubText()
-            }
-        }
-
         // —— 顶部返回 ——
         findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
 
@@ -191,19 +113,6 @@ class SettingsActivity : Activity() {
                 }
         }
         refreshStorageRow()
-
-        // —— 权限中心：语音合成（TTS）—— 点击播报测试 + 显示引擎状态
-        // speak 含 TTS 引擎绑定等待（最长 20s），必须离开主线程（ANR 防护）
-        findViewById<LinearLayout>(R.id.rowTts).setOnClickListener {
-            Thread({
-                val res = TtsManager.speak(this, getString(R.string.tts_test_text), true)
-                runOnUiThread {
-                    Toast.makeText(this, res, Toast.LENGTH_LONG).show()
-                    refreshTtsRow()
-                }
-            }, "tts-test").apply { isDaemon = true; start() }
-        }
-        refreshTtsRow()
 
         // —— 权限中心：通知权限（Android 13+ 运行时授权，Agent 推送需要） ——
 
@@ -328,184 +237,8 @@ class SettingsActivity : Activity() {
         refreshShizuku()
         refreshAccess()
         refreshStorageRow()
-        refreshTtsRow()
         refreshNotifRow()
         // 缩放副标题文案无需变；图标着色按打开时状态由静态 XML 决定
-    }
-
-    // ================= 运行时热更新（2026-10-18） =================
-
-    /**
-     * 运行时行：`<版本>`，有暂存/回滚时追加状态字。
-     *
-     * 只读标记文件（engine/.runtime-version、engine.new/、engine.old/），不扫全树，
-     * 所以放在 onResume 的 refreshAll 里是安全的（<5ms）。
-     */
-    /**
-     * 运行时详情对话框：已安装/来源/暂存/回滚/引擎状态 + 动作列表。
-     *
-     * 2026-10-18 修正语义：这里管的是 **dsh 运行时（引擎）**，与 APK 版本无关。
-     * 「检查更新」走 [RuntimeUpdater.feedCheck]（feed 以 dsh 版本为键，见 RuntimeFeed），
-     * 「拉取并应用」= `dsh-update pull --apply` 的 UI 等价物。
-     */
-    /** 注意：v2.5.43 起设置页不再暴露入口；保留供未来“诊断”入口复用，agent 侧用 `dsh-update` 门脚本。 */
-    @Suppress("unused")
-    private fun showRuntimeDialog() {
-        val st = runCatching { RuntimeUpdater.status(this) }.getOrNull() ?: return
-        val none = getString(R.string.setting_runtime_none)
-        val source = when (st.source) {
-            "external" -> getString(R.string.setting_runtime_source_external)
-            "assets" -> getString(R.string.setting_runtime_source_assets)
-            else -> st.source
-        }
-        val body = getString(
-            R.string.setting_runtime_dialog_body,
-            st.installedVersion.ifBlank { none },
-            st.dshVersion.ifBlank { none },
-            source,
-            st.stagedVersion ?: none,
-            st.rollbackVersion ?: none,
-            if (st.phase == "idle") st.engine else st.engine + " (" + st.phase + ")",
-        )
-        val idle = st.phase == "idle"
-        val canApply = idle && st.stagedVersion != null
-        val canRollback = idle && st.rollbackVersion != null
-        val items = ArrayList<String>()
-        items.add(getString(R.string.setting_runtime_check_update))
-        if (canApply) items.add(getString(R.string.setting_runtime_apply))
-        if (canRollback) items.add(getString(R.string.setting_runtime_rollback_action))
-        AlertDialog.Builder(this)
-            .setTitle(R.string.setting_runtime_dialog_title)
-            .setMessage(body)
-            .setItems(items.toTypedArray()) { _, which ->
-                when {
-                    which == 0 -> checkRuntimeUpdate()
-                    canApply && which == 1 -> runRuntimeAction(apply = true)
-                    else -> runRuntimeAction(apply = false)
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .showStyled()
-    }
-
-    /**
-     * 检查 dsh 更新：后台查「本机 dsh / npm 最新 / feed 可装」，把结果摆出来。
-     * 网络与解析都在 [RuntimeUpdater.feedCheck] 里，失败带原因（不静默）。
-     */
-    private fun checkRuntimeUpdate() {
-        Toast.makeText(this, R.string.setting_runtime_checking, Toast.LENGTH_SHORT).show()
-        Thread {
-            val c = runCatching { RuntimeUpdater.feedCheck(this, null) }.getOrNull()
-            runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                val none = getString(R.string.setting_runtime_none)
-                if (c == null) {
-                    Toast.makeText(
-                        this,
-                        getString(R.string.setting_runtime_check_failed, "feed check crashed"),
-                        Toast.LENGTH_LONG,
-                    ).show()
-                    return@runOnUiThread
-                }
-                var text = getString(
-                    R.string.setting_runtime_check_body,
-                    c.liveDsh.ifBlank { none },
-                    c.npmLatest.ifBlank { none },
-                    c.feedDsh.ifBlank { none },
-                    c.abi,
-                )
-                if (c.error.isNotBlank()) text += "\n" + c.error
-                val builder = AlertDialog.Builder(this)
-                    .setTitle(R.string.setting_runtime_check_title)
-                    .setMessage(text)
-                    .setNegativeButton(android.R.string.cancel, null)
-                if (c.ok && c.updateAvailable) {
-                    builder.setPositiveButton(R.string.setting_runtime_pull) { _, _ -> pullRuntimeUpdate() }
-                }
-                builder.showStyled()
-            }
-        }.start()
-    }
-
-    /** 拉取最新 dsh 运行时；完成后自动 apply（用户点这一下就是「升级 dsh」的完整意图） */
-    private fun pullRuntimeUpdate() {
-        val err = RuntimeUpdater.pull(this, null, null)
-        if (err != null) {
-            Toast.makeText(
-                this,
-                getString(R.string.setting_runtime_busy, err),
-                Toast.LENGTH_LONG,
-            ).show()
-            return
-        }
-        Toast.makeText(this, R.string.setting_runtime_pulling, Toast.LENGTH_LONG).show()
-        awaitPullThenApply()
-    }
-
-    /**
-     * pull（下载 + 解压，几十秒~几分钟）结束后自动 apply。
-     * 轮询 RuntimeUpdater.status：phase 回到 idle 就检查 last action 是否 pull 成功；
-     * 失败则不动现场（engine 未被动过），成功才调 apply()。
-     */
-    private fun awaitPullThenApply() {
-        val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        val start = System.currentTimeMillis()
-        val tick = object : Runnable {
-            override fun run() {
-                if (isFinishing || isDestroyed) return
-                val st = runCatching { RuntimeUpdater.status(this@SettingsActivity) }.getOrNull()
-                if (st != null && st.phase == "idle" && st.lastAction == "pull") {
-                    if (st.lastOk) {
-                        runRuntimeAction(apply = true)
-                    } else {
-                        Toast.makeText(
-                            this@SettingsActivity,
-                            getString(R.string.setting_runtime_check_failed, st.error.ifBlank { st.lastDetail }),
-                            Toast.LENGTH_LONG,
-                        ).show()
-                    }
-                    return
-                }
-                if (System.currentTimeMillis() - start > 1_800_000L) return
-                handler.postDelayed(this, 2_000)
-            }
-        }
-        handler.postDelayed(tick, 2_000)
-    }
-
-    /** 触发 apply/rollback：立即返回，随后轮询刷新这一行（动作本身几十秒） */
-    private fun runRuntimeAction(apply: Boolean) {
-        val err = if (apply) RuntimeUpdater.apply(this) else RuntimeUpdater.rollback(this)
-        Toast.makeText(
-            this,
-            if (err == null) {
-                getString(if (apply) R.string.setting_runtime_started else R.string.setting_runtime_rollback_started)
-            } else {
-                getString(R.string.setting_runtime_busy, err ?: "")
-            },
-            Toast.LENGTH_LONG,
-        ).show()
-        if (err == null) scheduleRuntimeRefresh()
-    }
-
-    /**
-     * 应用/回滚后的状态轮询：动作在 App 进程里异步跑（停引擎 → 换目录 → 重启 →
-     * 健康检查），用户停在设置页时应当看到 applying → idle 的变化。
-     * 只在本页存活时轮询，最多 3 分钟。
-     */
-    private fun scheduleRuntimeRefresh() {
-        val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        val start = System.currentTimeMillis()
-        val tick = object : Runnable {
-            override fun run() {
-                if (isFinishing || isDestroyed) return
-                val phase = runCatching { RuntimeUpdater.status(this@SettingsActivity).phase }
-                    .getOrDefault("idle")
-                if (phase == "idle" || System.currentTimeMillis() - start > 180_000L) return
-                handler.postDelayed(this, 2_000)
-            }
-        }
-        handler.postDelayed(tick, 1_500)
     }
 
     /** 权限中心：所有文件访问状态（MANAGE_EXTERNAL_STORAGE，Android 11+ 系统设置页授予；
@@ -518,14 +251,6 @@ class SettingsActivity : Activity() {
         val v = findViewById<TextView>(R.id.valStorage)
         v.text = getString(if (granted) R.string.storage_granted else R.string.storage_denied)
         v.setTextColor(if (granted) 0xFF059669.toInt() else 0xFFB45309.toInt())
-    }
-
-    /** 权限中心：TTS 引擎可用性（列出 TextToSpeechService 提供方，不触发绑定） */
-    private fun refreshTtsRow() {
-        val n = TtsManager.engineCount(this)
-        val v = findViewById<TextView>(R.id.valTts)
-        v.text = if (n == 0) getString(R.string.tts_missing) else getString(R.string.tts_engines, n)
-        v.setTextColor(if (n > 0) 0xFF059669.toInt() else 0xFF6B7280.toInt())
     }
 
     /** 权限中心：通知权限（Android 13+ 运行时授权；低版本默认持有） */
@@ -1039,8 +764,6 @@ class SettingsActivity : Activity() {
         /** 麦克风权限请求码（权限中心「麦克风」行） */
         const val PREFS_UI = DshApp.PREFS_UI
         const val KEY_PAGE_SCALE = "page_scale"
-        const val KEY_LANDSCAPE = "landscape"
-        const val KEY_LAN_WEB = DshApp.KEY_LAN_WEB
 
         const val DEFAULT_PAGE_SCALE = 90
         const val MIN_PAGE_SCALE = 50

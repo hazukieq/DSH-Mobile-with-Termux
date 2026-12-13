@@ -9,13 +9,13 @@ captures/
 .cxx/
 *.apk
 *.aab
-# 运行时快照不入库（CI 构建时注入）
+# 不再支持的整前缀载荷不得混入工作区打包资产
 app/src/main/assets/runtime.zip
 # 签名密钥绝不入库
 keystore/
 *.keystore
 *.jks
-# 扩展闭包审计缓存（scripts/audit-extension-closures.py）
+# 旧扩展审计留下的本地缓存
 _debcheck/
 
 # 工具产生的会话/钩子状态（非项目内容）
@@ -25,7 +25,7 @@ _debcheck/
 __pycache__/
 *.pyc
 
-# patch-curl-wrapper.py / dedupe-runtime.py 的自动备份（体积大，不入库）
+# 本地构建补丁产生的备份（不随包）
 app/src/main/assets/*.bak
 app/src/main/assets/*.tmp
 
@@ -45,7 +45,7 @@ node_modules/
 # dev probe artifacts
 scripts/probes/_parts/
 scripts/probes/*.bin
-# com.termux 版运行时资产（大文件；用 scripts/prepare-termux-assets.sh 生成）
+# com.termux 运行时资产（大文件；引擎用 scripts/build-engine-layer.sh 生成）
 app/src/main/assets/bootstrap-*.zip
 app/src/main/assets/engine-dsh-*.zip
 
@@ -60,3 +60,8 @@ AI_CONTEXT.md
 refactor_guide.md
 code_review.md
 AI_CONTEXT.md
+
+# 随包 node-pty 适配器是源码，不属于可重建的 npm 安装目录。
+!app/src/main/assets/runtime-overlay/lib/node_modules/
+!app/src/main/assets/runtime-overlay/lib/node_modules/node-pty/
+!app/src/main/assets/runtime-overlay/lib/node_modules/node-pty/**

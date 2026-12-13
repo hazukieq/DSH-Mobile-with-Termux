@@ -26,7 +26,6 @@ Die APK enthält kein großes Sprachmodell für Unterhaltungen. Lokale OCR und o
 | Terminal und Dateien | PTY-Terminal in derselben Termux-Umgebung wie die Engine, Paketverwaltung mit `pkg` / `apt`, Dateibearbeitung und Teilen |
 | Hintergrundfortschritt | Schwebende Kugel/Karte, Benachrichtigungen oder ausgeschaltete Anzeige; scrollbarer Text, Einrasten am Rand, Sitzung und Laufzeit |
 | Android-Integration | Apps und Links öffnen, Inhalte teilen, Medien abspielen, Lautstärke steuern und APK-Installationen vom System bestätigen lassen |
-| LAN-Zugriff | Optionaler WebUI-Proxy mit Zugangscode für den Zugriff anderer Geräte auf die Smartphone-Engine |
 
 ## Installation und Einstieg
 
@@ -67,10 +66,9 @@ Siehe [Abhängigkeiten von Bedienungshilfen](docs/A11Y-SCOPE.en.md) und [Fortsch
 ## Daten und Netzwerk
 
 Die Engine-WebUI lauscht standardmäßig auf `127.0.0.1:3080`, die Gerätebrücke auf `127.0.0.1:3083` mit Token-Prüfung.
-LAN-Zugriff ist zunächst ausgeschaltet und verwendet bei Aktivierung einen separaten Proxy mit Zugangscode.
 
 Konfiguration und Zugangsdaten liegen im privaten App-Speicher. Sitzungen und Arbeitsbereiche können im gemeinsamen Speicher liegen.
-Modellanfragen, Suche, Webseitenabrufe, TTS, Downloads und Plugins können das Netzwerk nutzen.
+Modellanfragen, Suche, Webseitenabrufe, Downloads und Plugins können das Netzwerk nutzen.
 Welche Daten extern übertragen werden, hängt von den konfigurierten Diensten und Aufgaben ab.
 Bei Sicherungen die tatsächlichen privaten und externen Speicherorte prüfen; der logische Pfad allein sagt nicht, was eine Deinstallation übersteht.
 
@@ -101,12 +99,12 @@ Der [Overlay-Testbericht vom echten Gerät](docs/qa/overlay-physical-normal-repo
 ## Dokumentation und Herkunft
 
 Einstieg über den [Dokumentationsindex](docs/README.md), die [Smartphone-Steuerung](docs/ACCESSIBILITY.en.md),
-das [Terminal](docs/TERMINAL_AND_LINUX.en.md), das [Overlay](docs/OVERLAY.md) oder die [LAN-WebUI](docs/LAN_WEBUI.en.md).
+das [Terminal](docs/TERMINAL_AND_LINUX.en.md), das [Overlay](docs/OVERLAY.md).
 Ein Teil der ausführlichen Entwicklerdokumentation ist auf Chinesisch.
 
-Fork von [Soodok/Deepseek-Harness-Local-Android](https://github.com/Soodok/Deepseek-Harness-Local-Android),
-auf Basis von [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) und [Termux](https://github.com/termux/termux-app),
-mit ML Kit, PaddleOCR, ONNX Runtime und weiteren Komponenten.
+Auf Basis von [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) und
+[Termux](https://github.com/termux/termux-app), mit ML Kit, PaddleOCR, ONNX Runtime und
+weiteren Komponenten.
 
 Der Repository-Code steht unter der [MIT-Lizenz](LICENSE); ursprüngliche Copyright-Hinweise bleiben erhalten.
 Mitgelieferte Laufzeitumgebungen, Abhängigkeiten und Modelle unterliegen ihren jeweiligen Lizenzen.

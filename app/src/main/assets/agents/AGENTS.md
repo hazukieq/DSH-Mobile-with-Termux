@@ -19,7 +19,7 @@ docs ACCESSIBILITY                          # one specific doc
 `--grep` is real grep (ERE + `file:line:text`, supports `-i -F -l -c`), so bash habits carry over.
 
 This file keeps only what every turn needs; full detail for Android powers, accessibility
-readiness, bounds-vs-icons, app internals, CDP debugging, WebUI driving and LAN access lives in
+readiness, bounds-vs-icons, app internals, CDP debugging, WebUI driving lives in
 `DSH-MOBILE.md` under those headings. Read the section before acting — cheaper than probing.
 
 ## Accessibility boundary (one rule, before you classify any capability)
@@ -27,7 +27,7 @@ readiness, bounds-vs-icons, app internals, CDP debugging, WebUI driving and LAN 
 A capability needs the accessibility service **only if it must read another app's screen/UI tree,
 inject input into another app, or consume accessibility events**. Everything else works with the
 service off: launching/jumping to an app, hand-off, sharing, media playback, notifications you
-post, TTS, files, engine/PTY/plugin control, and the app's own window screenshot. Never tell the
+post, files, engine/PTY/plugin control, and the app's own window screenshot. Never tell the
 user to enable accessibility for those, and never disable the rest of the toolset because it is
 off. The per-endpoint list and the "service is off" ladder are in "Accessibility readiness" below.
 
@@ -52,8 +52,8 @@ off. The per-endpoint list and the "service is off" ladder are in "Accessibility
 
 - cwd starts at `$HOME` = the app's dsh-home: `profiles/` (config), `sessions/`
   (conversations), `storages/` (tool state). Your work products belong here too.
-- The engine directory (node runtime, `lib/node_modules`) is a sibling of `$HOME`; `which node`
-  shows the wrapper. Browsing that tree is normally unnecessary.
+- The engine is installed in `$PREFIX`: `bin/node` is an app-managed wrapper and
+  `lib/node_modules` holds the adapted packages. Browsing that tree is normally unnecessary.
 - Everything else is the read-only Android system image or other apps' private data: do not go
   hunting for a host filesystem beyond `$HOME`, `$PREFIX` and `/sdcard`.
 
@@ -85,7 +85,6 @@ off. The per-endpoint list and the "service is off" ladder are in "Accessibility
   (`psx`/`killx` no longer exist — use the bootstrap's `pgrep`/`pkill`). Prefer these over
   `pkill -f` or `ps | grep <cmdline>`: your own `bash -c` / `node -e` command line contains the
   pattern and you can end up killing yourself.
-- `say [-f] <text>` — speak via the system TTS engine (truncates at 4000 chars).
 - `fast on|off|status` — accessibility-time switch that skips reasoning during mechanical UI
   work; turn it off before coding/writing/analysis.
 - `dsh-update status|check|restart` — engine version facts and a controlled restart. The engine
@@ -126,32 +125,6 @@ hand-off). Time-sensitive controls need one planned `/act` transaction with shot
 it; intermediate dumps may lose the control. Verify the requested target state after settling,
 not every intermediate dispatch. Previews are not a coordinate system: prefer fresh scene
 geometry, and use original pixels only when their mapping is established and nodes are unavailable/stale.
-
-## Building Android apps on-device
-
-Termux's Android toolchain is one `pkg install` away; no extension store is involved.
-
-```sh
-pkg install -y openjdk-17 aapt apksigner d8 zipalign
-javac -cp $HOME/android.jar -d out src/com/example/App.java
-d8 --output out-dex --lib $HOME/android.jar $(find out -name '*.class')
-aapt package -f -M AndroidManifest.xml -I /system/framework/framework-res.apk -F app-unsigned.apk
-zipalign -f 4 app-unsigned.apk app-aligned.apk
-apksigner sign --ks my.keystore --out app-signed.apk app-aligned.apk
-```
-
-- `$HOME/android.jar` is already staged by the app for `javac`/`d8` classpaths — it is a
-  compile-time classpath, not a resource table.
-- Pass `-I /system/framework/framework-res.apk` to `aapt` so `android:` attributes resolve.
-- `gradle` is available via `pkg install -y gradle`; it needs `JAVA_HOME` pointing at the
-  OpenJDK prefix (`$PREFIX/lib/jvm/openjdk-17`).
-- Building a whole app on a phone is heavy: prefer small `javac`/`d8`/`aapt` experiments unless
-  the user explicitly asks for a full Gradle build.
-
-## Reaching the WebUI from another device (LAN)
-
-The settings toggle starts `lan-web-proxy.mjs`; URL, auth and port rules are in
-`docs --section "Reaching the WebUI from another device" DSH-MOBILE`.
 
 ## Privilege mode: `shizuku` (DSH_ANDROID_PRIV_MODE)
 
@@ -383,7 +356,7 @@ This applies to **both halves of the file**, including the `user instructions` s
 Enforcement is not just prose: the app snapshots this file and reverts external writes while the engine runs, keeping a copy at `$DSH_HOME/AGENTS.md.tampered-<ts>` and an audit line in `$DSH_HOME/log/instructions-audit.log`.
 
 - **细节文档随 App 走**：`docs` 门读取 `$DSH_HOME/docs`（随 APK 更新）——`docs` 列目录、`docs ACCESSIBILITY`（tap 语义/能力矩阵/ownOverlay/回执纪律）、`docs CLICK_CHAIN_UPGRADE`、`docs README` 索引；不要再假设仓库路径可达。
-- **回执必读**：任何 bridge 调用（/act、/gesture、/tap、/share、/launch、/open…）立即读回执，`ok:false`/`verified:false`/`changed:false`/`opened:false` 一律按失败处理；禁止 `>/dev/null` 丢弃回执；`handoff:true` 的动作不得重试（重试=重复副作用）。
+- **回执必读**：任何 bridge 调用（/act、/gesture、/tap、/share、/launch、/open…）立即读回执。`ok:false`、`opened:false` 或实际验证后的 `verified:false` 不得当成目标成功；`verificationPerformed:false` 表示未自动验证，`changed:false` 只表示画面未变。禁止 `>/dev/null` 丢弃回执；`handoff:true` 的动作不得重试（重试=重复副作用）。
 - **坐标来源**：只能用当前屏幕 `/scene` 或 `/screen?format=json` 的 `bounds`/`center`，或上一次成功点击的回执；禁止目测/按比例估算/复用旧页面坐标（预览图 581×1280 ≠ 屏幕 1080×2376）。
 - **`ownOverlay:true`**：只表示落点在我们自己的无障碍悬浮窗上。自家控件（胶囊、工具条按钮）坐标手势有效；悬浮窗透明区（下方是第三方 App）会被吞，改节点动作或 `/overlay {"show":false}`。
 - 坐标点击回执含 `sent/dispatchedAt/window/node/staleFullScreenNode/ownOverlay`；`/act` 的 `tapXY` 与 `/tap` 同一套分发（默认手势，`{"smart":true}` 走节点语义）。`window.target` 指落点所在窗口（优先前台 App），看到 `ownOverlay:true` 说明点在我们自己的悬浮窗上，改用 `/overlay` 或节点点击。
@@ -399,3 +372,9 @@ packages offline: on first start the app extracts it into
   (`node_modules/*`, `profiles/web/package.json` are yours alone).
 - Create `$DSH_HOME/.dsh-bundled-off` to skip even the pnpm extraction.
 - Install plugins with `dsh plugin add <npm-name>`; remove them with `dsh plugin remove <name>`.
+
+## CDP scope
+
+The app CDP bridge covers DSH-owned WebViews, not another app's browser. Popup targets
+can disappear on navigation. If cross-app UI needs accessibility and the service is off, explain
+the blocker and ask the user to enable it; do not create popups as a substitute browser.

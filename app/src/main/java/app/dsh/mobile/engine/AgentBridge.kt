@@ -1,6 +1,5 @@
 package app.dsh.mobile.engine
 
-import app.dsh.mobile.bridge.RuntimeHandler
 import app.dsh.mobile.bridge.PtyHandler
 import app.dsh.mobile.bridge.a11ySelfCheck
 import app.dsh.mobile.bridge.Router
@@ -106,7 +105,7 @@ object AgentBridge {
      * 为什么需要文件而不是只靠环境变量：dsh 的 subprocess 在构造子进程环境时会
      * **剔掉所有 `DSH_*` 变量**（`dsh-subprocess` 的 `scrubbedParentEnv`），
      * 于是 AI 的 bash 工具、WebUI 侧边栏终端里都没有 `DSH_BRIDGE_TOKEN`，
-     * 所有门脚本（pkg / notify / scr / say / dsh-update）请求桥都被 403。
+     * 所有门脚本（pkg / notify / scr / dsh-update）请求桥都被 403。
      * 文件放在 App 私有目录、权限 0600：只有同一 uid 的 App 子进程可读，
      * 第三方 App 依然拿不到。
      */
@@ -139,8 +138,6 @@ object AgentBridge {
         app.dsh.mobile.DshLog.init(ctx)
         if (server != null) return
         shotCtx = ctx.applicationContext
-        // LAN 代理需要 app context 推导引擎目录（部署脚本 / 拉起 node 进程）
-        runCatching { LanWebProxy.setContext(ctx) }
         // 桥 token（v1.2.99）：进程内生成，并通过环境变量与私有 token 文件交给引擎工具。
         // 同设备第三方 App 拿不到 → 无法调用读屏/点击/通知等能力。
         ensureToken(ctx)
@@ -169,7 +166,7 @@ object AgentBridge {
             }
         } catch (e: Exception) {
             // **bind 失败绝不能再静默**（用户反馈的起点）。
-            // 旧实现只打一行 Log.w，于是「notify / scr / say 全哑」在现场被反复
+            // 旧实现只打一行 Log.w，于是「notify / scr 全哑」在现场被反复
             // 误判成「无障碍没开 / 桥没就绪」，真因（端口被占）谁也看不见。
             // 现在把占用者一并查出来 —— 典型元凶是继承了桥 listen socket 的历史
             // 孤儿（3083 无 O_CLOEXEC，见 OrphanReaper 顶部说明），并主动告知用户。
@@ -238,7 +235,7 @@ object AgentBridge {
 
     /**
      * 一轮对话结束时的处理（v1.2.57）。
-     * 发系统通知 + 悬浮窗高亮；若用户开了 TTS 播报则一并朗读。
+     * 发系统通知并高亮悬浮窗。
      *
      * 与 AI 主动调 `notify` 的关系：两者互补 —— AI 的 notify 可带自定义内容
      * （如「构建完成，测试全过」），本监听是**兜底**：AI 忘了调也不会漏提示。
@@ -254,23 +251,8 @@ object AgentBridge {
                     put("body", ctx.getString(R.string.notif_turn_done_body, session.take(8)))
                 }.toString(),
             )
-            // TTS 播报（v1.2.57）：用户可在设置里开关；默认关闭避免打扰。
-            // 与 say 门脚本共用 TtsManager（系统 TTS，离线免费）。
-            if (ttsOnComplete(ctx)) {
-                Thread(
-                    { TtsManager.speak(ctx, ctx.getString(R.string.overlay_tts_done), false) },
-                    "dsh-tts-turn",
-                ).apply { isDaemon = true; start() }
-            }
         }.onFailure { Log.w(TAG, "turn-end handling failed: ${it.message}") }
     }
-
-    /** 是否开启「完成时语音播报」（设置页开关；缺省关闭） */
-    internal fun ttsOnComplete(ctx: Context): Boolean =
-        runCatching {
-            ctx.getSharedPreferences("dsh_ui", Context.MODE_PRIVATE)
-                .getBoolean("tts_on_complete", false)
-        }.getOrDefault(false)
 
     fun stop() {
         runCatching { server?.close() }
@@ -287,7 +269,6 @@ object AgentBridge {
     /** APK 安装（2.9.101）：PackageInstaller 会话 + 无障碍自动确认 */
     internal val installer by lazy { app.dsh.mobile.bridge.InstallHandler(this) }
     internal val shortcutHandler by lazy { ShortcutHandler(this) }
-    internal val promptHandler by lazy { app.dsh.mobile.bridge.AgentPromptHandler(this) }
     internal val vision by lazy { VisionHandler(this) }
     internal val prim by lazy { app.dsh.mobile.bridge.PrimitivesHandler(this) }
 
@@ -298,8 +279,7 @@ object AgentBridge {
                 // ⚠️ v1.2.43 修复：必须按**字节**读头与读体。Content-Length 是字节数而
                 // 旧实现用 CharArray/Reader 按「字符数」读 → UTF-8 多字节字符（中文每字 3 字节）
                 // 永远等不到足量字符 → SocketTimeoutException → 返回
-                // {"ok":false,"error":"Read timed out"}。实测：AI 用 `say` 说中文必挂、
-                // `/notify` 带中文同挂（App 自身测试不走 HTTP，故看起来「TTS 是好的」）。
+                // {"ok":false,"error":"Read timed out"}；必须按 UTF-8 字节长度读取请求体。
                 val ins = client.getInputStream()
                 val head = java.io.ByteArrayOutputStream()
                 var crlf = 0
@@ -457,11 +437,6 @@ object AgentBridge {
     internal fun acceptedOrRejected(action: String, err: String?): Pair<Int, String> =
         BridgeSupport.acceptedOrRejected(action, err)
 
-    /**
-     * POST /say body {"text":"...", "flush":false} → 系统语音合成朗读。
-     * Agent 语音输出的出口（issues #2 语音功能方向的第一块）。
-     */
-    /** "text=...&flush=1" → Map（query 参数，GET /say 用；UTF-8 URL 解码） */
     internal fun urlDecode(s: String): String = BridgeSupport.urlDecode(s)
 
     init {

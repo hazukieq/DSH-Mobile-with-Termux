@@ -38,7 +38,7 @@ scripts/check-engine-deps.sh --root /tmp/engine/engine-tree/lib/node_modules --s
 
 ```bash
 # 将本仓库 scripts/ 放到 App 可读目录后，在 App 终端执行；不使用 su。
-node ~/dshm/scripts/full-check-deps.mjs --root "$PREFIX/lib/node_modules" --prefix "$PREFIX"
+node scripts/full-check-deps.mjs --root "$PREFIX/lib/node_modules" --prefix "$PREFIX"
 ```
 
 构建脚本在主机或手机上均运行静态门禁；真机运行时探针与实际工具调用是额外验收。
@@ -190,8 +190,10 @@ scripts/pack-engine-vips.sh --libs /tmp/vipsroot/lib --tree /tmp/engine/engine-t
 **322,026,536 B**；设备上把全局 `$PREFIX/lib/libvips*` 移走后仍能加载，
 `/proc/self/maps` 显示 vips 来自 `<PREFIX>/lib/dsh-engine/lib/libvips-cpp.so.42`（原生优先，wasm 作兜底）。
 
-> ⚠️ 引擎层只在**首装**时解包（`BootstrapInstaller.ensureDshEngine` 判据是「dsh 入口在 + stamp 在」），
-> 老用户升级 APK 不会自动换 lib/；要么走 `dsh-update`（需把 `lib/*.so*` 一起搬），要么让用户重装。
+> ⚠️ 引擎层的解包判据（`BootstrapInstaller.ensureDshEngine`）：`$PREFIX/.dsh-engine-bundled`
+> 记录「APK 内置引擎装过哪一版」。APK 内置引擎版本变化（或首次安装）时解包并覆盖；
+> 内置版本没变则保留用户的 `dsh-update` 热更新。若想让老设备换上新的内置引擎，
+> 升版本号并换掉 `assets/engine-dsh-aarch64.zip` 即可；热更新仍可把闭包升级到更新版本。
 
 ### 1.5 装机与回滚
 

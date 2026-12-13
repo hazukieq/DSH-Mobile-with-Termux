@@ -51,9 +51,6 @@ object PtyBridge {
 
     private const val DEFAULT_READ_TIMEOUT_MS = 20_000
 
-    private const val DEFAULT_ROWS = 24
-    private const val DEFAULT_COLS = 80
-
     private class Session(val id: Int, val pid: Int, val fd: FileDescriptor) {
         val lock = Object()
         var buf = ByteArray(64 * 1024)
@@ -243,11 +240,6 @@ object PtyBridge {
         startReader(session)
         Log.i(TAG, "engine terminal opened: id=$sid pid=$pid ${file.substringAfterLast('/')} ${r}x$c")
         return Opened(sid, pid)
-    }
-
-    /** 诊断用：把当前会话列成 `id=pid` 串 */
-    fun describe(): String = synchronized(tableLock) {
-        sessions.entries.joinToString(",") { (sid, s) -> "$sid=${s.pid}${if (s.exited) "x" else ""}" }
     }
 
     fun write(id: Int, data: ByteArray): Int {

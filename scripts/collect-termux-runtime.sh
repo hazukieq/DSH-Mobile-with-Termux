@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # collect-termux-runtime.sh —— 在 x86_64 Linux（本地或任意 CI runner）上
-# 从 Termux 官方 apt 仓库收集 aarch64 Node.js 运行时闭包，产出可被 Android 端
-# RuntimeInstaller 解压的 runtime.zip。
+# 从 Termux 官方 apt 仓库收集 Node.js 闭包，产出供 build-engine-layer.sh
+# 提取引擎层的中间 zip；不用于覆盖设备的整个 Termux 前缀。
 #
 # 用法: ./collect-termux-runtime.sh <输出zip路径> [架构]（默认 aarch64）
 #

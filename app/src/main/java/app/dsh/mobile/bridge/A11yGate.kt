@@ -84,7 +84,7 @@ internal val A11Y_DEPENDENT_PATHS: Set<String> get() = A11Y_DEPENDENT_REASONS.ke
  */
 internal val A11Y_INDEPENDENT_ACTIONS = setOf(
     "/launch", "/launch-intent", "/open", "/open/file", "/open/folder", "/open/share",
-    "/activity", "/app-screenshot", "/notify", "/say", "/share/text", "/overlay",
+    "/activity", "/app-screenshot", "/notify", "/share/text", "/overlay",
     "/a11y/enable",
 )
 

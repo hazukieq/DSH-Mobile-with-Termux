@@ -15,7 +15,7 @@ import java.io.File
  * 没有 O_CLOEXEC）。链条是：
  *
  *     AI 起一个后台进程 → 它继承 3083 监听 fd → 它成了孤儿还活着
- *     → 引擎重启时新桥 bind 失败（EADDRINUSE）→ notify/scr/say 全哑
+ *     → 引擎重启时新桥 bind 失败（EADDRINUSE）→ notify/scr 全哑
  *     → 而且旧代码只打一行 warning，用户只看到功能失灵、没有任何解释
  *
  * 现在两头治：
@@ -101,7 +101,6 @@ object OrphanReaper {
      * 现在改为按「**是不是我们的引擎、且不是当前正在用的那个**」判定，并额外要求
      * 「父进程不在本 app 进程树内」以排除活着的正常引擎：
      *   · cmdline 必含 engine/dsh-home 绝对路径（同旧逻辑，防误杀）
-     *   · 排除 lan-web-proxy（同 cmdline 特征，误杀会让局域网访问静默失效）
      *   · 排除 init(1) 之外的**非孤儿**：父进程若属于本 app（uid 相同且是 app 自身
      *     或它的直接子进程），说明是正常运行的引擎，跳过
      *
@@ -126,7 +125,6 @@ object OrphanReaper {
             val ppid = t[1].toIntOrNull() ?: continue
             val cmd = t[2]
             if (cmd.contains("ps -A")) continue
-            if (cmd.contains("lan-web-proxy")) continue
             if (marks.none { cmd.contains(it) }) continue
             // 父进程还活着且是本 app 的进程（含引擎自身/直接子进程）→ 正在服务，跳过。
             // 真孤儿的父进程要么是 1，要么是 app 域之外的服务进程（su/magiskd）。

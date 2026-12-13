@@ -62,7 +62,7 @@ GUI Agent 单步常要 2–5 秒，其中大部分步骤只在回答一个很窄
 | `engine/AgentBridge.kt` | `POST /pick`、`GET /local/status`、`POST /local/ensure` |
 | `assets/gates/scr` | `scr pick <目标> [--tap] [--all]` |
 | `pkg install llama-cpp` | 提供 `llama-server`（本地语义层可选依赖） |
-| `scripts/probes/test_pick.py`、`test_embed.mjs` | pick 三层命中测试、嵌入延迟与命中率测量 |
+| `scripts/probes/test_embed.mjs` | 本地嵌入服务的延迟与相似度测量 |
 
 ## 现状
 

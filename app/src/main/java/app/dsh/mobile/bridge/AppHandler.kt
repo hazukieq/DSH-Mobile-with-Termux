@@ -1,6 +1,5 @@
 package app.dsh.mobile.bridge
 
-import app.dsh.mobile.bridge.RuntimeHandler
 import app.dsh.mobile.bridge.PtyHandler
 import app.dsh.mobile.bridge.BridgeSupport
 import app.dsh.mobile.ProgressHub
@@ -32,8 +31,6 @@ import app.dsh.mobile.engine.AppState
 import app.dsh.mobile.engine.AudioPlayer
 import app.dsh.mobile.engine.MediaHygiene
 import app.dsh.mobile.engine.OpenWith
-import app.dsh.mobile.engine.RuntimeUpdater
-import app.dsh.mobile.engine.TtsManager
 import app.dsh.mobile.engine.AgentBridge
 
 /**
@@ -721,7 +718,7 @@ internal class AppHandler(private val bridge: AgentBridge) {
         }.getOrDefault(500L).coerceIn(0L, 30_000L)
         Thread({
             if (delayMs > 0) Thread.sleep(delayMs)
-            runCatching { RuntimeUpdater.restart(ctx) }
+            runCatching { (ctx.applicationContext as DshApp).supervisor.restart() }
                 .onFailure { Log.w(TAG, "delayed engine restart failed: ${it.message}") }
         }, "engine-restart-delay").apply { isDaemon = true; start() }
         return acceptedOrRejected("restart", null)
@@ -794,29 +791,6 @@ internal class AppHandler(private val bridge: AgentBridge) {
             write(bytes)
             flush()
         }
-        }
-    }
-
-    internal fun say(ctx: Context, body: String): Pair<Int, String> {
-        with(bridge) {
-        val obj = runCatching { JSONObject(body) }.getOrNull()
-            ?: return 400 to """{"ok":false,"error":"body must be {\"text\":\"...\",\"flush\":false}"}"""
-        val text = obj.optString("text")
-        if (text.isBlank()) return 400 to """{"ok":false,"error":"text is blank"}"""
-        // TTS init/speak 可能阻塞数秒（系统 TTS 服务冷启动），异步执行防 HTTP 超时
-        Thread({ TtsManager.speak(ctx, text, obj.optBoolean("flush", false)) }, "dsh-tts").apply { isDaemon = true; start() }
-        return 200 to """{"ok":true,"result":"accepted"}"""
-        }
-    }
-
-    internal fun sayGet(ctx: Context, rawPath: String): Pair<Int, String> {
-        with(bridge) {
-        val q = rawPath   // 传入的已是去掉 '?' 的纯 query 串
-        val text = urlDecode(q.substringAfter("text=", "").substringBefore("&flush"))
-        val flush = q.contains("flush=1")
-        if (text.isBlank()) return 400 to """{"ok":false,"error":"text is blank"}"""
-        val obj = org.json.JSONObject().put("text", text).put("flush", flush)
-        return say(ctx, obj.toString())
         }
     }
 

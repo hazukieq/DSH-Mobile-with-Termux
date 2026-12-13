@@ -1,6 +1,5 @@
 package app.dsh.mobile.bridge
 
-import app.dsh.mobile.bridge.RuntimeHandler
 import app.dsh.mobile.bridge.PtyHandler
 import app.dsh.mobile.bridge.BridgeSupport
 import app.dsh.mobile.ProgressHub

@@ -23,16 +23,7 @@ internal object EngineSelfHeal {
      *
      * 只覆盖 id 精确匹配的插件；上游升级若改 id，未知条目会被忽略（不阻断启动）。
      */
-    /**
-     * 运行期修复 engine/bin 里指向 Termux 的 wrapper shebang（v1.2.159）。
-     *
-     * 背景（真机 AI 反馈实测）：`getprop` 一跑就崩 `bad interpreter` —— 设备上 **37 个**
-     * wrapper 的 shebang 仍是 `#!/data/data/com.termux/files/usr/bin/sh`，该路径在本机不存在。
-     * 打包脚本 `collect-termux-runtime.sh` 里早有"归一为 /system/bin/sh"的一段，但它只
-     * **构建期**生效；老 runtime（或扩展解出的 runtime）里仍带着旧 shebang，运行期无人兜底。
-     * 这里做幂等自愈：只改第一行 shebang，其余内容一字不动（那些 shim 遮蔽系统命令是
-     * **有意的**，见打包脚本注释，不能删）。
-     */
+    /** Repair wrapper shebangs only when their interpreter is absent; valid Termux paths stay intact. */
     fun healTermuxShebangs(ctx: android.content.Context) {
         runCatching {
             val bin = File(EngineConfig.engineRoot(ctx), "bin")
@@ -64,7 +55,7 @@ internal object EngineSelfHeal {
     }
 
     /**
-     * 每次 App 启动都确认一次 Agent 侧产物（门脚本 / shz / su 闸门 / runtime overlay）。
+     * 每次 App 启动都确认一次 Agent 侧产物（门脚本 / shz / su 闸门）。
      *
      * 为什么需要：这些文件以前只在「装运行时」那一步部署；用户升级 APK 后如果运行时
      * 目录已存在，启动流程会跳过安装步骤，新版本新增的门脚本（比如 appshot/record/

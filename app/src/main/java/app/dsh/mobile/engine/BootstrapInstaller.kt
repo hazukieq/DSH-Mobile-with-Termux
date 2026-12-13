@@ -26,7 +26,7 @@ import java.io.File
  *  - **同步**：只解引擎层（一次性，约 30s），随后立刻起引擎 —— UI 马上可用。
  *    node/bash/rg 由引擎层自带，不依赖 Termux 仓库。
  *  - **后台**：Termux bootstrap（apt/dpkg/pkg/coreutils）异步解压，解完把 apt 源
- *    写成国内镜像（默认清华 TUNA）。首启不再等 23MB 的 nodejs-lts 下载。
+ *    写成国内镜像（默认阿里云）。首启不再等 23MB 的 nodejs-lts 下载。
  *
  * ⚠️ 不再 `pkg install nodejs-lts`：那会覆盖 `bin/node` 的 wrapper，还多下 116MB。
  *    引擎层自带 node 后完全不需要；用户手动装了也会被 wrapper 自愈逻辑修回来。
@@ -36,13 +36,15 @@ object BootstrapInstaller {
     const val ASSET = "bootstrap-aarch64.zip"
     const val VERSION = "bootstrap-2026.10.11-r1"
     const val ENGINE_ASSET = "engine-dsh-aarch64.zip"
-    const val ENGINE_VERSION = "dsh-engine-0.2.1-rc.2-20261019"
+    const val ENGINE_VERSION = "0.3.0-rc.1+sharp1"
     private const val STAMP = ".bootstrap-version"
     /** sources.list 归 App 管的标记；用户删掉这行即视为自管，不再重写。 */
     private const val APT_MARKER = "DSH Mobile writes this once"
     /** 2026-11-20 实测（host + vivo）最快的 Termux 镜像。 */
     private const val APT_MIRROR = "https://mirrors.aliyun.com/termux/termux-main"
     private const val ENGINE_STAMP = ".dsh-engine-version"
+    /** 「APK 内置引擎已解包的是哪一版」；与热更新标记分开，见 ensureDshEngine 注释。 */
+    private const val ENGINE_BUNDLED_STAMP = ".dsh-engine-bundled"
     const val DSH_PKG = "lib/node_modules/@deepseek-ai/dsh/lib/bin.js"
 
     fun ensure(ctx: Context, onProgress: (Float) -> Unit = {}) {
@@ -122,17 +124,25 @@ object BootstrapInstaller {
     private fun ensureDshEngine(ctx: Context, root: File, onProgress: (Float) -> Unit) {
         val dshJs = File(root, DSH_PKG)
         val stamp = File(root, ENGINE_STAMP)
-        // ⚠️ 不能拿 ENGINE_VERSION 做相等判断：dsh-update 热更新会换成别的版本
-        // （stamp 随之改变），下次启动若按"等于内置版本"判断就会把热更新静默回退。
-        // 判据只应该是「引擎可用」：dsh 入口在 + stamp 在。
-        val engineOk = dshJs.isFile && stamp.isFile
+        // 不能拿 `.dsh-engine-version` 和 ENGINE_VERSION 比：dsh-update 热更新会把它换成
+        // 别的版本，按"等于内置版本"判断会把热更新静默回退（历史事故）。
+        // 因此另记「APK 内置引擎装过哪一版」的标记：
+        //   · 标记缺失 / 与本次内置版本不同 → APK 换了新引擎（或首次安装），解包并覆盖；
+        //   · 标记相同 → 内置引擎没变，保留用户可能的热更新。
+        val bundled = File(root, ENGINE_BUNDLED_STAMP)
+        val bundledVersion = runCatching { bundled.takeIf { it.isFile }?.readText()?.trim() }.getOrNull()
+        val engineOk = dshJs.isFile && stamp.isFile && bundledVersion == ENGINE_VERSION
         if (!engineOk) {
             Log.i(TAG, "extracting bundled dsh engine ($ENGINE_VERSION)")
             onProgress(0.8f)
             // 先清掉可能被 npm 装进来的树：嵌套依赖会覆盖适配版（实测灾难性）
             runCatching { File(root, "lib/node_modules").deleteRecursively() }
             extractAsset(ctx, root, ENGINE_ASSET)
-            stamp.writeText(ENGINE_VERSION)
+            // zip 里自带 .dsh-engine-version（构建时写入）；以它为准，常量只作兜底，
+            // 避免「代码里的版本串忘了跟资产同步」导致 dsh-update 显示旧版本。
+            val assetVersion = runCatching { stamp.takeIf { it.isFile }?.readText()?.trim() }.getOrNull()
+            stamp.writeText(assetVersion?.takeIf { it.isNotEmpty() } ?: ENGINE_VERSION)
+            bundled.writeText(ENGINE_VERSION)
             restoreExecBits(root)
         }
         healEngineWrappers(root)

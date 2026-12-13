@@ -35,7 +35,6 @@ object TermuxDotfiles {
     private val APP_DOC_VERSION_RE = Regex("""dsh-mobile app doc (v\d+)""")
     private const val CDP_HELPER_ASSET = "termux/webview-cdp.mjs"
     private const val CDP_WRAPPER_ASSET = "termux/dsh-mobile.sh"
-    private const val CDP_HELPER_MARKER = "DSH Mobile helper"
     private const val FILE_NAME = ".zshrc"
     private const val MARKER = "# ~/.zshrc - DSH Mobile default config (v"
     private val ASSET_VERSION = Regex("""DSH Mobile default config \(v(\d+)\)""")
@@ -177,7 +176,7 @@ object TermuxDotfiles {
             if (!bin.isDirectory) return
             // 我们管理的脚本（$PREFIX/bin 与 engine/bin 同目录）
             val names = listOf(
-                "rm", "trash-cli", "dsh-mobile", "_dsh_http.sh", "notify", "scr", "say",
+                "rm", "trash-cli", "dsh-mobile", "_dsh_http.sh", "notify", "scr",
                 "loop", "fast", "dsh-update",
                 "shot", "appshot", "record", "native", "media",
             )
