@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { installReminders, REMINDER_INTERVAL } from '../../app/src/main/assets/android-plugins/discipline.mjs';
+import { installFlashGuidance, installReminders, REMINDER_INTERVAL } from '../../app/src/main/assets/android-plugins/discipline.mjs';
 
 function fixture(options) {
-  let hook;
-  const ctx = { on(event, callback) { assert.equal(event, 'agent/pre-step'); hook = callback; } };
+  const hooks = {};
+  const ctx = { on(event, callback) { hooks[event] = callback; } };
   const create = input => Object.freeze({ ...input, id: randomUUID(), role: 'user' });
   installReminders(ctx, create, 'Follow the current goal; read receipts.', options);
-  const agent = {};
+  const agent = { session: {} };
   const user = { id: 'user-task', role: 'user', content: [{ type: 'text', text: 'select the checkbox' }], source: { kind: 'user' } };
   const enter = { kind: 'enter', messages: [user], startsRequestSeries: true };
-  return { agent, user, enter, invoke: (payload, decision = enter) => hook({ agent, turn: 1, step: 1, ...payload }, async () => decision) };
+  return { agent, user, enter, event: hooks['session/event'], invoke: (payload, decision = enter) => hooks['agent/pre-step']({ agent, turn: 1, step: 1, ...payload }, async () => decision) };
 }
 
 test('starts with one context reminder and preserves the real user input and decision fields', async () => {
@@ -166,4 +166,38 @@ test('replayed history does not alternate old failure reminders', async () => {
   assert.equal((await f.invoke({ step: 2 }, decision)).messages.length, 3);
   assert.equal(await f.invoke({ step: 3 }, decision), decision);
   assert.equal(await f.invoke({ step: 4 }, decision), decision);
+});
+
+test('Flash guidance follows persona suffix only on official Flash routes', () => {
+  let section;
+  installFlashGuidance({ systemPrompt: {
+    getSectionOrder(key) { assert.equal(key, 'DEPLOYMENT_PERSONA_SUFFIX'); return 10200; },
+    section(value) { section = value; },
+  } });
+  assert.equal(section.order, 10201);
+  const render = (provider, model = 'deepseek-flash') => section.text({ modelSelection: { provider, model } });
+  for (const provider of ['deepseek-official', 'deepseek-account']) {
+    assert.match(render(provider), /完成即停/);
+    assert.equal(render(provider, 'deepseek-v4-pro'), '');
+  }
+  assert.equal(render('custom'), '');
+  assert.equal(section.text({}), '');
+});
+
+test('session failures are isolated, consumed once and discarded on turn end', async () => {
+  const f = fixture({ mode: 'trigger' });
+  await f.invoke({});
+  const event = { type: 'tool/result', surfaceOp: 'append', data: { message: {
+    id: 'receipt', role: 'tool', source: { kind: 'tool' }, isError: true, content: [],
+  } } };
+  f.event({}, event);
+  f.event(f.agent.session, { ...event, surfaceOp: 'replace' });
+  assert.equal(await f.invoke({ step: 2 }), f.enter);
+  f.event(f.agent.session, event);
+  const result = await f.invoke({ step: 3 });
+  assert.match(result.messages.at(-1).content[0].text, /工具报告失败/);
+  assert.equal(await f.invoke({ step: 4 }), f.enter);
+  f.event(f.agent.session, { ...event, data: { message: { ...event.data.message, id: 'new' } } });
+  f.event(f.agent.session, { type: 'turn/end' });
+  assert.equal(await f.invoke({ step: 5 }), f.enter);
 });

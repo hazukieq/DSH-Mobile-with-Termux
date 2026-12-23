@@ -251,14 +251,13 @@ return the same fields:
 
 ### 11.1 Read the receipt
 
-- Every bridge call (`/act`, `/gesture`, `/tap`, `/share`, `/launch`, `/open`, …) must have its
+- Every bridge call (`/act`, `/gesture`, `/tap`, `/open/share`, `/launch`, `/open`, …) must have its
   receipt read immediately: `ok` / `error` / `verified` / `changed` / `opened` / `handoff` /
   `ownOverlay` / `window`.
 - `ok:false`, `opened:false`, or `verified:false` after an actual verification must not count as
   goal success. `verificationPerformed:false` means no automatic verification occurred;
   `changed:false` only means the screen did not change. Check the requested target state.
-- `command >/dev/null` must not discard receipts; wrap them with a summariser (e.g. `actq`) when
-  output is too verbose.
+- `command >/dev/null` must not discard receipts; read the full receipt before summarising it.
 - `handoff:true` actions (share / open / launch) must never be retried — a retry repeats the side
   effect.
 

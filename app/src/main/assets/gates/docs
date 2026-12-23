@@ -4,9 +4,9 @@
 #   docs                      list available docs
 #   docs ACCESSIBILITY        print one doc (name, with or without .md)
 #   docs DSH-MOBILE           (falls back to $DSH_HOME/DSH-MOBILE.md)
-#   docs --toc DSH-MOBILE     list that doc's "## " headings
+#   docs --toc DSH-MOBILE     list all section headings
 #   docs --section "Android powers" DSH-MOBILE
-#                             print only that section (heading until the next "## ")
+#                             print only that section (heading through its subsections)
 #   docs --grep "ownOverlay"  grep across every doc + DSH-MOBILE.md, with file:line
 #   docs --path               print the docs directory
 #   docs --fetch [ref]        pull the newest docs from the GitHub repo into $DSH_HOME/docs
@@ -21,6 +21,7 @@ DIR="$DSH_HOME/docs"
 case "$1" in
   ""|--list|-l)
     if [ ! -d "$DIR" ]; then echo "docs: not deployed yet ($DIR)"; exit 1; fi
+    [ ! -f "$DSH_HOME/DSH-MOBILE.md" ] || echo "  DSH-MOBILE.md  App 操作手册 (docs --toc DSH-MOBILE)"
     echo "docs in $DIR:"
     for f in "$DIR"/*.md; do
       [ -f "$f" ] || continue
@@ -63,6 +64,8 @@ case "$1" in
       rm -rf "$work" 2>/dev/null; exit 1
     fi
     names=$(grep -o '"name"[[:space:]]*:[[:space:]]*"[^"]*\.md"' "$list" | sed 's/.*"\([^"]*\)"$/\1/' | sort -u)
+    # Keep development notes out of the in-app index, just like APK deployment.
+    names=$(printf '%s\n' "$names" | grep -vxE '(ANDROID-CLI|refactor_guide|code_review|AI_CONTEXT|FLASH-1214|CREDITS|ADB-DEBUG-CHANNEL)\.md')
     [ -n "$names" ] || { echo "docs: 该 ref 下 docs/ 没有 .md"; rm -rf "$work" 2>/dev/null; exit 1; }
 
     # 并发下载（22 个文件串行在弱网下要 2 分钟，并发后 5–10 秒）
@@ -113,14 +116,14 @@ case "$1" in
       for f in "$DIR"/*.md "$DSH_HOME/DSH-MOBILE.md"; do
         [ -f "$f" ] || continue
         echo "== $(basename "$f")"
-        grep -n '^## ' "$f" | sed 's/^/  /'
+        grep -nE '^##+ ' "$f" | sed 's/^/  /'
       done
       exit 0
     fi
     case "$n" in *.md) ;; *) n="$n.md" ;; esac
     f="$DIR/$n"; [ -f "$f" ] || f="$DSH_HOME/$n"
     [ -f "$f" ] || { echo "docs: no such doc: $2"; exit 1; }
-    echo "== $f"; grep -n '^## ' "$f"
+    echo "== $f"; grep -nE '^##+ ' "$f"
     ;;
   --section|-s)
     want=$2; n=${3:-DSH-MOBILE}
@@ -129,10 +132,24 @@ case "$1" in
     f="$DIR/$n"; [ -f "$f" ] || f="$DSH_HOME/$n"
     [ -f "$f" ] || { echo "docs: no such doc: $n"; exit 1; }
     awk -v want="$want" '
-      BEGIN { IGNORECASE = 1; on = 0 }
-      /^## / { if (on) exit; if (tolower($0) ~ tolower(want)) { on = 1 } }
-      on { print }
+      /^ *(```|~~~)/ {
+        marker = substr($1, 1, 3)
+        if (!fence) fence = marker
+        else if (marker == fence) fence = ""
+      }
+      !fence && /^##+ / {
+        if (level && length($1) <= level) exit
+        if (!level && index(tolower($0), tolower(want))) level = length($1)
+      }
+      level { print }
+      END { if (!level) exit 3 }
     ' "$f"
+    rc=$?
+    case "$rc" in
+      3) echo "docs: section not found: $want (try docs --toc $n)" >&2; exit 1 ;;
+      141) exit 0 ;; # reader (e.g. head) closed the pipe
+      *) exit "$rc" ;;
+    esac
     ;;
   --grep|-g)
     # grep 语义：默认 ERE 正则、区分大小写、输出 file:line:text（可用 -i/-F/-l/-c 修饰）
@@ -156,7 +173,12 @@ case "$1" in
     # shellcheck disable=SC2086
     _out=$(grep $_opts -- "$pat" "$DIR"/*.md "$DSH_HOME/DSH-MOBILE.md" 2>&1)
     _rc=$?
-    if [ "$_rc" -ge 2 ]; then echo "docs: grep error: $_out"; exit 2; fi
+    if [ "$_rc" -ge 2 ]; then echo "docs: grep error: $_out" >&2; exit 2; fi
+    if [ "$_rc" = 1 ]; then
+      echo 'docs: no matches. Try a single keyword or ERE alternatives without backslashes, e.g. docs --grep -i "alarm|闹钟"' >&2
+      [ "$_c" = 1 ] && printf '%s\n' "$_out"
+      exit 1
+    fi
     printf '%s\n' "$_out" | head -60
     ;;
   *)

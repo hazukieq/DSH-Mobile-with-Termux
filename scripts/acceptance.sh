@@ -28,6 +28,7 @@ AAPT2=${AAPT2:-$(ls -d "$SDK"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -
 echo "== 1/4 静态门禁"
 run "i18n 一致性"      python3 scripts/check-i18n.py
 run "文档端点/子命令"   python3 scripts/check-doc-endpoints.py
+run "随包手册查阅与命令示例" python3 -m unittest discover -s scripts/tests -p test_agent_docs.py
 run "开发文档未随包"    python3 scripts/check-bundled-docs.py
 run "悬浮窗避让边界"    python3 scripts/check-overlay-avoid.py
 run "工具部署/资产边界" python3 scripts/check-tool-assets.py
@@ -38,6 +39,7 @@ run "纪律提醒回归"      node --test scripts/tests/test-discipline.mjs
 if [ "$STATIC_ONLY" = 0 ]; then
   export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk} ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}
   run "JVM 单测" flock /tmp/dsh-gradle.lock "$HOME/Projects/common/dsh-android-build/gradle-8.9/bin/gradle" -p . testDebugUnitTest --no-daemon
+  run "Flash 内置引擎离线回归" node scripts/tests/test-flash-engine.mjs
 fi
 
 echo "== 2/4 构建 release APK"

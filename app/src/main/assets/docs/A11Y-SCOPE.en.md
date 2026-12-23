@@ -33,7 +33,7 @@ When the service is unavailable, the gate at the top of `route()` answers these 
 
 ## 3. Endpoints that never need accessibility (must not enter the gate)
 
-They must keep returning 200 while the service is off. Do **not** send the user to enable
+Service availability alone must not block these requests. Invalid input or missing handlers can still cause errors. Do **not** send the user to enable
 accessibility for them, and do not stall a task because of them.
 
 | Group | Endpoints |
@@ -41,6 +41,8 @@ accessibility for them, and do not stall a task because of them.
 | Launch / hand-off / system pages | `POST /launch`, `POST /launch-intent`, `POST /open`, `POST /activity`, `POST /a11y/enable` (only opens the system accessibility settings page) |
 | Waiting for this app | `POST /wait-app` (when the target package is this app) |
 | Status / settings / engine | `GET /status`, `GET /settings`, `POST /settings`, `GET /apps`, `GET /process`, `GET /diag`, `POST /engine/restart`, `POST /notify`, `POST /overlay`, `GET /local/status`, `POST /local/ensure` |
+| Alarms | `POST /alarm/set` hands the request to the clock app. Report submission without reading the screen. |
+| Volume | `GET /volume`, `POST /volume` (the optional `viaUi:true` slider requires accessibility) |
 | Files / sharing / media | `POST /open/file`, `POST /open/folder`, `POST /open/share`, `POST /share/text`, `POST /media/play`, `POST /media/pause`, `POST /media/resume`, `POST /media/stop`, `GET /media/status`, `POST /export` |
 | This app's own window | `GET /app-screenshot` (PixelCopy of this process's window, needs no permission) |
 | PTY / vision list | `POST /pty/open`, `POST /pty/write`, `POST /pty/resize`, `POST /pty/kill`, `POST /pty/close`, `GET /pty/read`, `GET /vision/list` |

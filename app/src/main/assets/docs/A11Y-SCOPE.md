@@ -31,14 +31,15 @@
 
 ## 3. 永远不需要无障碍的端点（禁止进门禁）
 
-服务关着时它们必须继续返回 200。**不要**为了它们让用户去开无障碍，也不要因为它们把任务挂起。
+服务关闭本身不应拦截这些请求。参数错误、找不到处理应用等仍可能失败。**不要**为了它们让用户去开无障碍，也不要因为它们把任务挂起。
 
 | 分组 | 端点 |
 |---|---|
 | 启动 / 交接 / 系统页 | `POST /launch`、`POST /launch-intent`、`POST /open`、`POST /activity`、`POST /a11y/enable`（只是打开系统无障碍设置页） |
 | 等本 App 回来 | `POST /wait-app`（目标包是本 App 时） |
 | 状态 / 设置 / 引擎 | `GET /status`、`GET /settings`、`POST /settings`、`GET /apps`、`GET /process`、`GET /diag`、`POST /engine/restart`、`POST /notify`、`POST /overlay`、`GET /local/status`、`POST /local/ensure` |
-| 文件 / 分享 / 媒体 | `POST /open/file`、`POST /open/folder`、`POST /open/share`、`POST /share/text`、`POST /media/play`、`POST /media/pause`、`POST /media/resume`、`POST /media/stop`、`GET /media/status`、`GET /volume`、`POST /volume`、`POST /export`、`GET /install`、`POST /install`（安装由用户在系统安装器确认，**不**走无障碍代点） |
+| 闹钟 | `POST /alarm/set` 交给时钟应用。按回执报告提交结果，无需滚动或读取列表。 |
+| 文件 / 分享 / 媒体 | `POST /open/file`、`POST /open/folder`、`POST /open/share`、`POST /share/text`、`POST /media/play`、`POST /media/pause`、`POST /media/resume`、`POST /media/stop`、`GET /media/status`、`GET /volume`、`POST /volume`（`viaUi:true` 的滑块操作例外，需要无障碍）、`POST /export`、`GET /install`、`POST /install`（安装由用户在系统安装器确认，**不**走无障碍代点） |
 | 本 App 自己的窗口 | `GET /app-screenshot`（PixelCopy 抓本进程窗口，不要任何权限） |
 | PTY / 视觉列表 | `POST /pty/open`、`POST /pty/write`、`POST /pty/resize`、`POST /pty/kill`、`POST /pty/close`、`GET /pty/read`、`GET /vision/list` |
 | 记忆记账（不读屏） | `GET /memory/list`、`GET /memory/stats`、`POST /memory/confirm`、`POST /memory/clear` |

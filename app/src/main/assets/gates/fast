@@ -31,7 +31,7 @@ case "$1" in
       echo '{"ok":false,"error":"cannot remove marker: '"$MARKER"'"}'
       exit 2
     fi
-    echo '{"ok":true,"fast":false,"note":"back to normal mode (thinking on)"}'
+    echo '{"ok":true,"fast":false,"note":"configured reasoning restored"}'
     ;;
   ""|status)
     if [ -f "$MARKER" ]; then

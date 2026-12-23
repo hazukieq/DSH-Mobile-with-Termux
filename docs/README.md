@@ -1,9 +1,25 @@
 # 文档索引
 
-App 内 agent 首读 `assets/agents/DSH-MOBILE.md`。随包文档以
+设备内用 `docs --toc DSH-MOBILE` 查操作手册目录。手册位于 `$DSH_HOME/DSH-MOBILE.md`。随包文档以
 `app/src/main/assets/docs/` 为准，安装后部署到 `$DSH_HOME/docs`，升级时按内容刷新。
 设备内用 `docs` 列目录，`docs ACCESSIBILITY` 阅读单篇。
 `docs --fetch [tag或分支]` 从仓库更新文档，`--dry-run` 预览差异；更新不会删除本地旧文件。
+
+## 按任务查命令
+
+已有入口就直接用。下列命令只读本机文档，无需打开目标 App。
+
+| 任务 | 直接查阅 |
+| --- | --- |
+| 设置闹钟 / alarm | `docs --section "设置闹钟" DSH-MOBILE`，使用 `POST /alarm/set` |
+| 原生设置、网络、文件管理器 | `docs --section "Native control" DSH-MOBILE`、`native --help` |
+| 分享文件、交给其他应用 | `docs --section "Opening files" DSH-MOBILE` |
+| 音量、静音 | `docs --section "Volume / ringer" DSH-MOBILE` |
+| 播放音频 | `docs --section "Audio playback" DSH-MOBILE` |
+| 无障碍连接 | `docs --section "Accessibility readiness" DSH-MOBILE` |
+| 打开页面后何时停止 | `docs --section "Hand-off semantics" DSH-MOBILE` |
+
+按关键词查找用 `docs --grep -i 'alarm|闹钟'`。竖线表示任选其一，不加反斜杠。仅查字面内容可用 `-F`。
 
 ## 使用说明（随包）
 

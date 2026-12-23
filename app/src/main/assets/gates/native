@@ -8,9 +8,15 @@ fi
 # [dsh-android] native: App 原生控制/调试 API 的快捷入口（v1.3.30）。
 #
 # usage:
+#   native alarm --hour H --minute M [--message T] [--days D,D] [--skip-ui]  设置闹钟 POST /alarm/set
 #   native status                    App/引擎/联网/电量/内存/存储/屏幕/权限 总览
-#   native settings                  读取原生设置当前值
-#   native set key=value [key=value…] 写入原生设置（数字/布尔自动识别）
+#   native storage                   查看工作区与会话实际存储位置
+#   native file-manager [--pick <pkg>|--clear]  查询或选择文件管理器
+#   native resolve --action <action> [--category C] [--data URI] [--mime M] [--package P]  查询处理程序
+#   native shortcuts --package <pkg>  列出应用入口
+#   native shortcut --package <pkg> --id <id>  启动指定快捷方式
+#   native settings                  读取原生设置当前值（别名 native get）
+#   native set key=value [key=value…] 写入原生设置（别名 native write，数字/布尔自动识别）
 #   native open settings|terminal|main|overlay-settings|accessibility-settings [--notify]
 #                                    打开 App 自己的页面；回执含 opened / background_blocked
 #                                    （后台启动被 BAL 拦截时会明确报 opened:false，--notify 可发通知兜底）
@@ -24,7 +30,7 @@ fi
 #   native export <path...> [--to download|pictures|custom:<dir>]
 #                                    导出给用户：默认 Download/DSH/；pictures 才进相册；
 #                                    custom:<dir> 不触发媒体扫描
-#   native files                     检查 $PREFIX/bin 里 App 管理的脚本：真实文件/可执行/符号链接
+#   native files                     检查 $PREFIX/bin 里 App 管理的脚本：真实文件/可执行/符号链接（别名 native perms、native doctor）
 #   native json <GET|POST> <path> [body]  直接调 AgentBridge（token 自动带；path 必须是真实端点，
 #                                     如 GET /notif、GET /process、POST /tap）
 #
@@ -32,7 +38,8 @@ fi
 DIR=$(cd "$(dirname "$0")" && pwd)
 . "$DIR/_dsh_http.sh"
 
-usage() { sed -n '9,22p' "$0" >&2; exit 2; }
+help_text() { sed -n '/^# usage:/,/^# 例：/p' "$0"; }
+usage() { help_text >&2; exit 2; }
 
 json_or_die() {
   out=$(dsh_http "$1" "$2" "$3")
@@ -261,6 +268,7 @@ case "${1:-}" in
     [ -n "$m" ] && [ -n "$p" ] || usage
     json_or_die "$m" "$p" "$b"
     ;;
-  -h|--help|help|"") usage ;;
+  -h|--help|help) help_text ;;
+  "") usage ;;
   *) echo "native: unknown command '$1'" >&2; usage ;;
 esac

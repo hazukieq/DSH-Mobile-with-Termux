@@ -44,7 +44,11 @@ def main():
         raise RuntimeError('refusing to run: Normal mode required')
     if args.require_live_engine:
         for _ in range(30):
-            health = exec_app('printf "engine_http="; curl -s -m 2 -o /dev/null -w "%{http_code}" http://127.0.0.1:3080/ || true')
+            # The bundled curl wrapper lacks -w. Probe with the engine's Node runtime.
+            health = exec_app(
+                """node -e 'fetch("http://127.0.0.1:3080/", {signal: AbortSignal.timeout(2000), redirect: "manual"})"""
+                """.then(r => console.log("engine_http=" + r.status)).catch(() => console.log("engine_http=unavailable"))'"""
+            )
             if 'engine_http=401' in health:
                 break
             time.sleep(1)

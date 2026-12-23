@@ -211,11 +211,11 @@ scr calib --list   # 看已存的分桶参数
 
 ### 11.1 回执必读
 
-- 任何 bridge 调用（`/act`、`/gesture`、`/tap`、`/share`、`/launch`、`/open` …）都必须立即读回执，
+- 任何 bridge 调用（`/act`、`/gesture`、`/tap`、`/open/share`、`/launch`、`/open` …）都必须立即读回执，
   检查 `ok` / `error` / `verified` / `changed` / `opened` / `handoff` / `ownOverlay` / `window`。
 - `ok:false`、`opened:false` 或已执行验证后的 `verified:false` 不得当成目标成功。
   `verificationPerformed:false` 表示未自动验证；`changed:false` 只表示画面未变，仍需核对目标状态。
-- 禁止 `command >/dev/null` 静默丢弃回执；需要精简时用摘要封装（例如 `actq`）。
+- 禁止 `command >/dev/null` 静默丢弃回执；需要精简时先读取完整回执，再提取结果字段。
 - `handoff:true` 的动作（share / open / launch）不得重试，重试会产生重复副作用。
 
 ### 11.2 坐标来源

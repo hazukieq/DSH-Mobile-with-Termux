@@ -1,3 +1,27 @@
+## 设置闹钟 / Set alarms
+
+- 直接用内置 API，无需查工具或打开时钟。一次 bash 调用，按时间顺序每行一条命令，保留每条回执。格式示例（时间取自用户）：
+  `dsh-mobile bridge POST /alarm/set '{"hour":14,"minute":5,"skip_ui":true}'`
+- 当用户先给出 24 小时分组、再用口语 12 小时列分钟时，按小时和各组数量对应，只计一次，保留独立时间。明确说凌晨、另加或重复时照原话执行。不要只凭“夜班”猜时段。未要求重复则省略 days。此接口不能指定日期，今天已过的时间不得顺延。
+- 默认只交给 API。除非用户明确要求，不读屏、滚动、查库或改用其他方式。无回执不重发。
+- 仅收到 ok 和 started 时，最终答复用「已向系统时钟提交 N 个一次性闹钟请求：…」并列出时间，随即结束。失败或缺回执的时间单列，不计入已提交数。禁止声称已设置好、已保存、已开启或保证响铃。
+
+## 日常操作优先用现成命令
+
+按用户指定的方式执行。已有专用命令时直接调用，只有缺少必要参数或用法时才查对应章节。不要先列目录、解包 APK、探测权限或读屏。下表命令已处理桥接认证。
+
+| 目标 | 入口 |
+| --- | --- |
+| 手机状态、网络、存储 | `native status`、`native net`、`native storage` |
+| 读取原生设置、打开原生设置页 | `native settings`、`native open settings` |
+| 打开应用、网址 | `scr launch <包名或应用名>`、`scr open <URI>` |
+| 发系统通知、读通知缓存 | `notify "内容"`（成功时无输出）、`dsh-mobile bridge GET /notif`（只有读取需要无障碍） |
+| 音量、播放音频 | `vol set 40% music`、`media play <路径或URL>`、`media stop` |
+| 打开、分享、导出文件 | `native open-file <路径>`、`native share <路径>`、`native export <路径>` |
+| 分享文字 | `native share-text "内容"`，指定接收应用可加 `--to <应用名>`。交给应用不代表已发给联系人。 |
+
+读回执后按任务停止。只要求调用 API 或打开页面时，报告提交或交接结果即可。要求具体状态时优先看接口返回的状态，缺证据就说明，不擅自改用用户禁止的方式。多项操作按项记录，失败或中断后不要重发整批。
+
 ## Reading the DSH Mobile docs (fast, offline, no repo)
 
 Docs ship in the APK and are redeployed on every update: `$DSH_HOME/docs/*.md` plus the app
@@ -7,20 +31,20 @@ long files:
 ```
 docs                                        # list every doc, with line counts
 docs DSH-MOBILE                             # the app manual (falls back to $DSH_HOME/DSH-MOBILE.md)
-docs --toc DSH-MOBILE                       # its "## " headings with line numbers
+docs --toc DSH-MOBILE                       # headings with line numbers
 docs --section "Android powers" DSH-MOBILE  # just that section
-docs --grep "ownOverlay"                    # grep all docs + the manual, file:line
+docs --grep -i "alarm|闹钟"                 # ERE alternation uses | without a backslash
 docs --grep "handoff.*true"                 # plain grep semantics: ERE regex, case-sensitive
 docs --grep -i "ownoverlay"                 # -i ignore case, -F literal, -l names only, -c counts
-docs --fetch                                 # pull newest docs from GitHub (overwrite; --dry-run to preview)
+docs --section "设置闹钟" DSH-MOBILE        # read only the relevant instructions
 docs ACCESSIBILITY                          # one specific doc
 ```
 
-`--grep` is real grep (ERE + `file:line:text`, supports `-i -F -l -c`), so bash habits carry over.
+Search returns up to 60 lines. A miss does not establish that a capability is absent. Try a single literal keyword with `-F` or use the table of contents.
 
 This file keeps only what every turn needs; full detail for Android powers, accessibility
 readiness, bounds-vs-icons, app internals, CDP debugging, WebUI driving lives in
-`DSH-MOBILE.md` under those headings. Read the section before acting — cheaper than probing.
+`DSH-MOBILE.md` under those headings. Consult the relevant section when the command or its result is unclear.
 
 ## Accessibility boundary (one rule, before you classify any capability)
 
@@ -126,11 +150,11 @@ it; intermediate dumps may lose the control. Verify the requested target state a
 not every intermediate dispatch. Previews are not a coordinate system: prefer fresh scene
 geometry, and use original pixels only when their mapping is established and nodes are unavailable/stale.
 
-## Privilege mode: `shizuku` (DSH_ANDROID_PRIV_MODE)
+## Privilege modes (current mode in $DSH_ANDROID_PRIV_MODE)
 
 {{SHIZUKU_LINE}}
 - `normal` — sandboxed app uid; $HOME works, system-level changes are impossible by design.
-- `shizuku` — same sandbox, plus the `shz` bridge above.
+- `shizuku` — same sandbox, plus the `shz` bridge.
 - `root` — the engine runs as uid 0: full access, but stay inside $HOME unless the user asks otherwise; breaking the host breaks your own workspace.
   - git trap: repos the app created are app-owned → `fatal: detected dubious ownership`. Pass `-c safe.directory='*'`.
   - **`pkg` / `apt` refuse to run as root** ("Cannot run 'pkg' command as root") and root-owned files under `$PREFIX` break the app later. If a task needs packages, tell the user to switch to Normal/Shizuku mode, install, then switch back; do not force-install as root.
@@ -164,9 +188,7 @@ Do not bind, proxy onto, or squat 3080 / 3083 — those are the engine's WebUI a
 
 ### Accessibility readiness: "enabled" is not "connected"
 
-Three conditions must all hold before any a11y action works: the service is listed **and**
-enabled, it reports `connected` in `GET /status`, and it is consuming events. `enabled` alone
-proves nothing — verify with `/status` first, and follow the recipe in `docs --section "Accessibility readiness" DSH-MOBILE`.
+Only for tasks requiring accessibility, check `permissions.accessibility` and `permissions.accessibility_connected` in `native status`. If either is false, see `docs --section "Accessibility readiness" DSH-MOBILE`.
 
 ## Exporting files to the user (never write album folders directly)
 
@@ -222,7 +244,7 @@ scoping rules and failure modes are in `docs --section "Debugging the Web UI ove
 
 - "Settings" has two meanings: the **WebUI settings** is account menu -> 设置, a full-screen dialog
   overlay whose URL stays `/` (NOT a `/settings` route); the **native settings** is the top-bar gear
-  (Android `SettingsActivity`). Do not try `GET /settings` and do not `am start` our own activities.
+  (Android `SettingsActivity`). Use `native settings` (bridge `GET /settings`) to read native values, `native open settings` to open the page. Neither controls WebUI settings.
 - "plugins" now has **only** the web layer: the drawer 插件 entry (已安装 / 插件市场 tabs, market
   provided by the bundled `dshmarket` plugin). There is no native plugin screen — never `am start`
   one.
@@ -247,8 +269,8 @@ and the window never appears. `POST /activity` (and `native open`) therefore rep
  "notification_posted":false,"resumed_before":"...","observed_resumed":"..."}
 ```
 
-- `ok:true` = the request was submitted. `opened:true` = the page actually resumed within 1.2 s.
-- `opened:false` + `background_blocked:true` = the OS refused the background start (no exemption).
+- `ok:true` = the request was submitted. `opened:true` = our activity resumed or was already open. For system settings, this only indicates DSH lost foreground or had no resumed activity.
+- `opened:false` + `background_blocked:true` = likely background restriction.
   **Do not retry blindly and do not screenshot to "check".** Options, in order:
   1. ask the user to bring the app to the foreground, then call again;
   2. use `native open <page> --notify` (or `{"notifyIfBlocked":true}`): when the start is
@@ -298,16 +320,13 @@ terminal, launching an app so the user can use it. The user may change things an
 returns this explicitly:
 
 ```json
-{"ok":true,"handoff":true,"verify":"none","do_not":["screenshot","poll","retry"],
- "resumed_before":"...MainActivity","observed_resumed":"...MainActivity",
- "note":"Hand-off complete ... Do not screenshot, poll or re-run to confirm ..."}
+{"ok":true,"opened":true,"handoff":true,"verify":"none","do_not":["screenshot","poll","retry"],
+ "resumed_before":"...MainActivity","observed_resumed":"...SettingsActivity"}
 ```
 
 Rules:
 
-- `ok:true` means the start request was accepted; the step is **done**. Do not screenshot, do
-  not poll `/status`, do not re-run `native open`, and do not wonder why `observed_resumed` is
-  not the page you opened - returning quickly is normal.
+- `ok:true` means the request was accepted. If `opened:false`, report that opening was unconfirmed and mention any notification fallback. Do not screenshot, poll or repeat the request.
 - Verify only when the task itself is about state: "check that X is enabled", "did the terminal
   open and is it at a prompt?", "change page scale to 110 and tell me the value". Then read the
   state (`native settings` / `native status` / `scr dump`) - once.
@@ -315,16 +334,14 @@ Rules:
   rendering bug - not as a reflex after every navigation.
 - If the user says "I already came back / I changed it", trust them: continue from that answer
   instead of re-checking the UI.
-- **Receipts beat observations.** When a receipt and an observation disagree, the receipt wins:
-  an observation only decides what to do *next*, never whether the previous step already
-  happened. A hand-off receipt with `stop:true` / `next:"none"` is a terminal answer.
+- **Keep the scope of the receipt.** A dispatch confirms only the request. A later state read can show that the intended change failed. A hand-off with `stop:true` or `next:"none"` ends that action chain.
 - **Check `foreground` before interpreting a tree.** `scr dump` / `/screen` start with
   `fg=<package>` and `/screen?format=json` carries `foreground`: if it is not the package you
   meant to read, do not interpret the nodes and do not act on them - re-foreground and read once.
 - **Never cause a side effect to obtain evidence.** Pressing Home / Back / switching apps to get a
   "readable" dump changes the user's device state to serve your own uncertainty - refuse that
   reflex, ask the user instead.
-- **A share task ends at the share receipt.** `native share` / `/share` succeed as `handoff:true`;
+- **A share task ends at the share receipt.** `native share` uses `POST /open/share` and `native share-text` uses `POST /share/text`;
   what the user's chat app does afterwards is that app's job. Only the user can ask for delivery
   confirmation, and then you ask *them*, you do not screenshot or poll to find out.
 
@@ -356,7 +373,7 @@ This applies to **both halves of the file**, including the `user instructions` s
 Enforcement is not just prose: the app snapshots this file and reverts external writes while the engine runs, keeping a copy at `$DSH_HOME/AGENTS.md.tampered-<ts>` and an audit line in `$DSH_HOME/log/instructions-audit.log`.
 
 - **细节文档随 App 走**：`docs` 门读取 `$DSH_HOME/docs`（随 APK 更新）——`docs` 列目录、`docs ACCESSIBILITY`（tap 语义/能力矩阵/ownOverlay/回执纪律）、`docs CLICK_CHAIN_UPGRADE`、`docs README` 索引；不要再假设仓库路径可达。
-- **回执必读**：任何 bridge 调用（/act、/gesture、/tap、/share、/launch、/open…）立即读回执。`ok:false`、`opened:false` 或实际验证后的 `verified:false` 不得当成目标成功；`verificationPerformed:false` 表示未自动验证，`changed:false` 只表示画面未变。禁止 `>/dev/null` 丢弃回执；`handoff:true` 的动作不得重试（重试=重复副作用）。
+- **回执必读**：任何 bridge 调用（/act、/gesture、/tap、/open/share、/share/text、/launch、/open…）立即读回执。`ok:false`、`opened:false` 或实际验证后的 `verified:false` 不得当成目标成功；`verificationPerformed:false` 表示未自动验证，`changed:false` 只表示画面未变。禁止 `>/dev/null` 丢弃回执；`handoff:true` 的动作不得重试（重试=重复副作用）。
 - **坐标来源**：只能用当前屏幕 `/scene` 或 `/screen?format=json` 的 `bounds`/`center`，或上一次成功点击的回执；禁止目测/按比例估算/复用旧页面坐标（预览图 581×1280 ≠ 屏幕 1080×2376）。
 - **`ownOverlay:true`**：只表示落点在我们自己的无障碍悬浮窗上。自家控件（胶囊、工具条按钮）坐标手势有效；悬浮窗透明区（下方是第三方 App）会被吞，改节点动作或 `/overlay {"show":false}`。
 - 坐标点击回执含 `sent/dispatchedAt/window/node/staleFullScreenNode/ownOverlay`；`/act` 的 `tapXY` 与 `/tap` 同一套分发（默认手势，`{"smart":true}` 走节点语义）。`window.target` 指落点所在窗口（优先前台 App），看到 `ownOverlay:true` 说明点在我们自己的悬浮窗上，改用 `/overlay` 或节点点击。

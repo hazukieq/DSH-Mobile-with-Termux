@@ -272,6 +272,7 @@ internal object AndroidOverlay {
      * 既能跨版本生效，也不会在锚点消失时误改别的代码。
      */
     internal fun patchEngineForAndroid(root: File) {
+        patchReasoning(root)
         val dir = File(root, "lib/node_modules/@deepseek-ai/dsh-subprocess-local/lib")
         if (!dir.isDirectory) {
             Log.w(EngineConfig.TAG, "engine patch: subprocess-local not found, skip")
@@ -294,6 +295,54 @@ internal object AndroidOverlay {
         patchInspectorWorkerForAndroid(root)
         patchFrontendSpaFallback(root)
         patchNativeCommandForAndroid(root)
+    }
+
+    // rc.1 freezes selection before agent/request. Keep the temporary override
+    // local to one step, including retries, and restore the pending choice after the header updates lastUsed.
+    internal fun patchReasoning(root: File) {
+        fun patch(module: String, vararg edits: Pair<String, String>) {
+            val file = File(root, "lib/node_modules/@deepseek-ai/$module/lib/index.js")
+            runCatching {
+                val source = file.readText()
+                var patched = source
+                for ((anchor, replacement) in edits) {
+                    if (replacement in patched) continue
+                    check(patched.indexOf(anchor) >= 0 && patched.indexOf(anchor) == patched.lastIndexOf(anchor)) {
+                        "expected one reasoning patch anchor"
+                    }
+                    patched = patched.replaceFirst(anchor, replacement)
+                }
+                if (patched == source) return
+                val tmp = File.createTempFile("reasoning-", ".tmp", file.parentFile)
+                try {
+                    tmp.writeText(patched)
+                    check(tmp.renameTo(file))
+                } finally {
+                    tmp.delete()
+                }
+            }.onFailure { Log.w(EngineConfig.TAG, "$module reasoning patch skipped: ${it.message}") }
+        }
+        val build = "request = this.buildRequest(config, preparedCall, assembly.tools, {"
+        val end = "}, startsRequestSeries, signal);"
+        patch("dsh-agent-loop",
+            "async step(decision) {" to """async step(decision) {
+              |        const temporary = this.loopCtx.get("androidFastMode")?.forStep(decision.selection);
+              |        if (temporary) decision = { ...decision, selection: temporary };""".trimMargin(),
+            "const $build" to """const restore = temporary && this.model.current();
+              |            let request;
+              |            try {
+              |                $build""".trimMargin(),
+            end to """$end
+              |            } finally {
+              |                if (restore) this.model.select(restore);
+              |            }""".trimMargin())
+        // The LLM service resolves omitted effort from modelInfo before dispatch.
+        // Preserve explicit adapter settings and the separate disabled-thinking branch.
+        val low = """connection.defaults.reasoningEffort === "low" ? LOW_REASONING_EFFORT"""
+        patch("dsh-llm-deepseek", low to
+            """(connection.defaults.reasoningEffort === "low" ||
+              |            (connection.defaults.reasoningEffort === undefined && model === "deepseek-flash" &&
+              |             (provider === "deepseek-official" || provider === "deepseek-account"))) ? LOW_REASONING_EFFORT""".trimMargin())
     }
 
     /**

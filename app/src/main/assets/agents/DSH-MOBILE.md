@@ -1,4 +1,4 @@
-<!-- dsh-mobile app doc v85 — managed by DSH Mobile; rewritten on app updates -->
+<!-- dsh-mobile app doc v86 — managed by DSH Mobile; rewritten on app updates -->
 # DSH Mobile — the app you are running inside
 
 > This build is **DSH Mobile with Termux**. The only repository for this app is
@@ -33,13 +33,17 @@ Engine WebUI listens on `127.0.0.1:3080` (token-gated). Android native side adds
 
 | Command | Purpose |
 | --- | --- |
+| `native alarm --hour H --minute M --skip-ui` | Set an alarm / 设置闹钟. See `docs --section "设置闹钟" DSH-MOBILE` for multiple times. |
+| `native status`, `native settings`, `native storage` | Read device status, native configuration or storage layout |
+| `native share <file>`, `native share-text "text"` | Hand a file or text to another app |
+| `media play <path>`, `vol set 40% music` | Play audio or change volume |
 | `notify [msg]` | system notification (use when a long task finishes) |
 | `scr dump` / `scr tap x y` / `scr tap-text text` | read UI hierarchy; tap by coordinates or text (needs the accessibility service) |
 | `pgrep -x` / `pkill -x` | list / kill by process name (Termux bootstrap; `psx`/`killx` no longer exist) |
 | `loop` | screen-action loop helper (`loop --help`) |
 | `fast on/off` | per-step "no thinking" mode while driving the UI |
-| `dsh-update check|pull|apply` | hot-update the dsh engine layer (not the APK) |
-| `trash-cli list|restore <kw|idx>|empty` | recover files deleted from `/sdcard` |
+| `dsh-update check`, `dsh-update pull`, `dsh-update apply` | hot-update the dsh engine layer (not the APK) |
+| `trash-cli list`, `trash-cli restore <index>` | recover files deleted from `/sdcard` |
 
 Deleting under `/sdcard` or `/storage` goes through `rm`, which moves the file into
 `/sdcard/dsh-trash` first; never bypass it (`/system/bin/rm`, `busybox rm`, `find -delete`).
@@ -83,7 +87,7 @@ as blocked because it is off:
   `POST /notify`, `POST /overlay` (progress overlay; SYSTEM_ALERT_WINDOW first, a11y window only as fallback);
 - app/engine control: `GET /status`, `GET /settings`, `GET /apps`, `GET /process`, `GET /diag`,
   `POST /engine/restart`, `/pty/*`,
-  `native status|settings|set`, `native alarm --hour H --minute M [--message T]
+  `native status`, `native settings`, `native set`, `native alarm --hour H --minute M --skip-ui` (`POST /alarm/set`);
 - our own window: `GET /app-screenshot` (`appshot` — PixelCopy; no accessibility, no CDP);
 - memory bookkeeping: `GET /memory/list`, `GET /memory/stats`, `POST /memory/confirm`,
   `POST /memory/clear`;
@@ -97,7 +101,7 @@ accessibility events. Launching (`startActivity`), intents, share sheets, `Media
 `NotificationManager`, files/SAF and our own window are ordinary Android APIs —
 These are deliberately **not** behind the accessibility gate (so "open WeChat" must not answer `503 a11y_off` with the
 service off); that was a classification bug, **not** an Android restriction, fixed in 6fb665c and
-now enforced by `A11Y_DEPENDENT_REASONS` / `A11Y_INDEPENDENT_ACTIONS` in `AgentBridge.kt`.
+now enforced by `A11Y_DEPENDENT_REASONS` / `A11Y_INDEPENDENT_ACTIONS` in `bridge/A11yGate.kt`.
 
 **Service off, per capability:** do the ordinary part first; for an a11y step either ask the user
 to enable the service (`POST /a11y/enable` opens the page; apps cannot enable it themselves) or
@@ -106,6 +110,9 @@ own window, `notify` for output. Never retry a non-retryable a11y error and neve
 before each action: one `GET /status` at the start of a UI task is enough.
 
 ## Full native API: AgentBridge
+
+For alarms use `POST /alarm/set` (see “设置闹钟”). Use dedicated endpoints before generic intents. The CLI `dsh-mobile bridge` truncates responses over 20,000 JavaScript string units and appends a truncation marker. For a large screen tree, use the compact `scr dump` or `native json GET "/screen?format=json"` before parsing. A partial JSON document is not an empty result.
+
 
 Everything the app can do natively is exposed over `127.0.0.1:3083`; use
 `dsh-mobile bridge <GET|POST> <path> [json]` so the token is handled for you, e.g.
@@ -180,7 +187,19 @@ Renderer console errors also land in logcat under the `chromium` tag (`[INFO:CON
   uid); in NORMAL mode the command does not exist at all — do not probe for it, use `shot` instead.
 - **Shell tap (privileged only)**: `scr tap --shell <x> <y>` likewise only exists in
   ROOT / SHIZUKU mode; in NORMAL mode it exits 3 with an explanation.
-  AlarmClock intents, retried through `shz` when background activity start is blocked.
+
+## 设置闹钟 / Set alarms via API
+
+设置单次闹钟时，直接调用下面的 API，无需启动时钟查列表。多项在一次 bash 中逐行提交，每个时间一次。先按用户指定的时段和数量分组，明确给出的凌晨和下午是不同时间。不要把口语复述重复计算。
+
+Use `dsh-mobile bridge POST /alarm/set '{"hour":14,"minute":5,"skip_ui":true}'` for a one-time alarm.
+Equivalent shortcut: `native alarm --hour 14 --minute 5 --skip-ui`. Choose one route per time.
+Use integer hours (0–23) and minutes (0–59). Omit days for one-time requests.
+This API requests the next occurrence and cannot specify a calendar date.
+- `skip_ui:true` requests silent submission. Omitting it defaults to false and may open an editor. The clock app decides whether to honor the request.
+- Optional `message` is the label. Use `days` only for requested weekly recurrence (Sunday 1 through Saturday 7). Never use weekdays to approximate a specific date.
+- Read each receipt. `ok:true` with `started` confirms dispatch only. Report submitted times separately from rejected or unknown times. Missing output or exit code 0 alone is inconclusive.
+- No alarm list, delete or read-back route is exposed here. Do not replay an ambiguous request through another command, scan the UI or probe clock storage. If the user only requested submission, stop after reporting the receipts.
 
 ## Native control / debug API (app internals for agents)
 
@@ -192,9 +211,9 @@ bridge HTTP on `127.0.0.1:3083`, reachable as `dsh-mobile bridge ...` or the `na
 | `native status` / `dsh-mobile app status` | `GET /status` | app+engine, foreground + **resumed activity**, network (type/validated/metered/bandwidth), battery, memory, storage, screen on/locked, permissions (accessibility, all-files, overlay, notifications, battery optimisation) |
 | `native settings` | `GET /settings` | current native settings: page_scale, orientation, priv_mode + writable keys |
 | `native set page_scale=100 orientation=auto` | `POST /settings` | write native settings; returns `applied` / `restartRequired` / `errors` |
-| `native open settings` | `POST /activity` | open our own Activity (`settings` / `terminal` / `main` / Class); after 350 ms it reports `resumed_before`/`resumed_after` so a BAL-blocked start is visible |
-| `native net` | `GET /status` subset | network + battery + screen |
-| `dsh-mobile app open terminal` | same | convenience from the helper |
+| `native open settings` | `POST /activity` | open a native page. Read `opened`, `already_open`, `resumed_before`, `observed_resumed` and `background_blocked` |
+| `native net` | `GET /status` subset | network only. For battery or screen state use `native status` |
+| `dsh-mobile app open terminal` | `POST /activity` | convenience from the helper |
 | `dsh-mobile app settings set priv_mode=root` | `POST /settings` | switches privilege mode (engine restart required) |
 
 Other useful native endpoints: `GET /process` (pid/uid/version/debug flag/devtools socket),
@@ -204,13 +223,12 @@ Other useful native endpoints: `GET /process` (pid/uid/version/debug flag/devtoo
 
 ### Ground rules every agent must follow (tap/act/share)
 
-- **Always read the receipt** of any bridge call (`/act`, `/gesture`, `/tap`, `/share`, `/launch`, `/open`):
+- **Always read the receipt** of any bridge call (`/act`, `/gesture`, `/tap`, `/open/share`, `/share/text`, `/launch`, `/open`):
   `ok:false`, `opened:false`, or `verified:false` after an actual verification must not count as
   goal success. `verificationPerformed:false` means no automatic verification occurred;
   `changed:false` only means the screen did not change. Never discard receipts with `>/dev/null`;
-  wrap them (e.g. `actq`) if they must be short. `handoff:true` actions must never be retried.
-- **Coordinates only from the current screen**: `/scene` or `/screen?format=json` `bounds`/`center`, or the
-  receipt of a previous successful tap. No eyeballing, no proportional math on downscaled screenshots.
+  summarise only after reading the result. `handoff:true` actions must never be retried.
+- **Coordinates only from the current screen**: `/scene` or `/screen?format=json` `bounds`/`center`, never a coordinate copied from a previous screen. No eyeballing, no proportional math on downscaled screenshots.
 - **`ownOverlay:true`** only means the point is inside our own accessibility overlay - our own controls
   (pill, toolbar) still respond to coordinate taps; its transparent area swallows them (use node actions
   or `/overlay {"show":false}`). Details: repo `docs/ACCESSIBILITY.md` §8.7.
@@ -274,7 +292,7 @@ native share-text "https://..." --to QQ        # share a link/text directly to Q
 ```
 
 Bridge: `GET /apps?action=view|send&mime=...` returns `{apps:[{package,label,default}]}`;
-`POST /open/file|share` and `POST /share/text` accept `{"app":"<label or package fragment>"}`.
+`POST /open/file`, `POST /open/share` and `POST /share/text` accept `{"app":"<label or package fragment>"}`.
 Matching is by app label or package substring; zero matches returns the available list, multiple
 matches returns the candidates - so the agent asks the user instead of guessing. Without
 `app`, the normal chooser opens. Receipts stay hand-offs (`opened` = left the foreground).
@@ -309,12 +327,19 @@ the app decodes and outputs through Android's own audio path with a media audio 
 
 ```bash
 media play /sdcard/Music/song.mp3 "Song" "Artist" --loop
-media pause | resume | stop | status
-# bridge equivalents: POST /media/play {"path"|"url","title","artist","loop"},
+media pause     # other commands: media resume, media stop, media status
+# bridge equivalents: POST /media/play {"source":"/sdcard/Music/song.mp3","loop":true},
 #                     POST /media/pause, /media/resume, /media/stop; GET /media/status
 ```
 
-### Volume / ringer (no accessibility needed)
+- Local paths: same uid, so files under `$PREFIX`/`$DSH_HOME` work; `/sdcard` needs the
+  all-files grant. `http(s)` URLs work too.
+- Supported formats are whatever the platform MediaPlayer decodes (MP3, AAC/M4A, FLAC, OGG,
+  WAV…). Not supported: opus-in-webm, APE, DSD - transcode first (e.g. `ffmpeg` in Termux).
+- Playback continues in the background because the engine runs in a foreground service.
+- This is an instant action: `ok:true` means playback was started; no screenshot verification.
+
+### Volume / ringer (only the UI fallback needs accessibility)
 
 `MODIFY_AUDIO_SETTINGS` is a **normal** permission (granted at install, no prompt), so volume
 works even with the accessibility service off:
@@ -323,18 +348,16 @@ works even with the accessibility service off:
 vol                                  # all streams + ringer mode (JSON)
 vol set 5                            # music index (0..max)
 vol set 40%                          # by percent
-vol up 2 | vol down                  # relative
-vol mute | vol unmute                # ADJUST_TOGGLE_MUTE / restores previous index
-vol silent | vol vibrate | vol ring  # ringer mode
+vol up 2                             # decrease one step with vol down
+vol mute                             # restore with vol unmute
+vol vibrate                          # alternatives: vol silent, vol ring
 # bridge: GET /volume -> {streams:{music|ring|notification|alarm|system|voice_call},
 #                          ringer:{mode,policy_access}, volume_fixed}
-#         POST /volume {"stream":"music","index":5|"percent":40|"adj":"up"|"steps":2|
-#                       "mute":true}
-#         POST /volume {"ringer":"silent|vibrate|normal"}
+#         POST /volume {"stream":"music","percent":40}
+#         POST /volume {"ringer":"vibrate"}
 ```
 
-- Every write **reads back** and returns `before`/`after`/`changed`; `changed:false` means the ROM
-  refused (e.g. media volume locked during a call) - report that instead of assuming success.
+- Compare the read-back `after` with the requested level. `changed:false` can also mean it was already at the target. Check `blocked_by_rom` before diagnosing a restriction.
 - `ringer=silent` toggles Do Not Disturb: without **Notification Policy Access** the system throws
   `SecurityException` and the endpoint answers `409 needs_policy_access` with
   `action:"open_policy_settings"`; open the page with `vol dnd-settings`.
@@ -350,8 +373,8 @@ vol silent | vol vibrate | vol ring  # ringer mode
   more than `max/24` away) - this is the same path a user takes, so the ROM accepts it:
 
 ```bash
-vol ui 40            # music 40% through the settings slider
-vol ui 55 alarm      # alarm 55%
+vol ui 40%            # music 40% through the settings slider
+vol ui 55% alarm      # alarm 55%
 # bridge: POST /volume {"viaUi":true,"stream":"music","percent":40}
 #   -> {op:"ui_settings", before, after, changed, requested,
 #       slider_action:"set_progress|tap|tap+drag|drag|not_found", uiDetail}
@@ -360,13 +383,6 @@ vol ui 55 alarm      # alarm 55%
   Measured on the same vivo device (150-step media scale): 20%→26, 55%→84, 90%→141, alarm
   25%→34, every call `changed:true`; the app is brought back to the foreground afterwards.
   It needs the accessibility service (it is the one injecting the tap) and takes ~2-4 s.
-
-- Local paths: same uid, so files under `$PREFIX`/`$DSH_HOME` work; `/sdcard` needs the
-  all-files grant. `http(s)` URLs work too.
-- Supported formats are whatever the platform MediaPlayer decodes (MP3, AAC/M4A, FLAC, OGG,
-  WAV…). Not supported: opus-in-webm, APE, DSD - transcode first (e.g. `ffmpeg` in Termux).
-- Playback continues in the background because the engine runs in a foreground service.
-- This is an instant action: `ok:true` means playback was started; no screenshot verification.
 
 ### Installing APK files (side-load) - user confirms on device
 
@@ -402,8 +418,7 @@ install settings                           # open this app's "install unknown ap
 
 `POST /activity` waits up to 1.2 s for the target Activity to actually resume and reports
 `opened:true|false`, `background_blocked`, the current BAL exemptions
-(`bal_exempt.foreground|overlay|accessibility`) and `notification_posted`. If the OS refused a
-background start, `opened:false` (not a fake success). Pass `{"notifyIfBlocked":true}` (or
+(`bal_exempt.foreground|overlay|accessibility`) and `notification_posted`. For system settings, `opened` uses the absence of a resumed DSH activity and cannot confirm a permission grant. A background restriction is inferred when no exemption or successful opening was observed. Pass `{"notifyIfBlocked":true}` (or
 `native open <page> --notify`) to post a tappable notification fallback. Do not retry blindly
 and do not screenshot to confirm. Overlay / accessibility are **optional suggestions** (both are
 BAL exemptions, neither is required): `native open overlay-settings` or
@@ -450,15 +465,14 @@ report whatever the app shows (paid / failed / still waiting).
 
 ### Hand-off semantics (opening pages for the user)
 
-`POST /activity` is a **hand-off**: it opens the page and returns immediately with
+`POST /activity` is a **hand-off**. Read `opened` to determine the outcome. The receipt includes
 `handoff:true`, `verify:"none"`, `do_not:["screenshot","poll","retry"]` and a note. The user may
 edit and come back before the call returns, so `observed_resumed` may already be the previous
 page again - `ok:true` still means the hand-off was accepted. Agents must not screenshot, poll
 or re-run to "confirm", and must not wonder why the page is no longer visible. Verify state
 only when the task is about state ("is X enabled?") or the user asks for evidence.
 
-Every hand-off receipt also carries `stop:true` and `next:"none"` so a pipeline can
-key off one field instead of parsing prose. A **share** task ends here too: `native share` is a
+When present, `stop:true` and `next:"none"` end this action chain. A **share** task ends here too: `native share` is a
 hand-off by design (`startActivity`); what the chat app does afterwards is its own job. If the
 user wants delivery confirmed, ask them - do not screenshot, poll `/status`, or press Home to get
 a "readable" dump (that last one changes their device state for your own uncertainty).
@@ -467,7 +481,7 @@ Reading a tree is only meaningful for the app that produced it: `scr dump` start
 `fg=<package>` and `/screen?format=json` carries `foreground`. If it is not your target package,
 do not interpret the nodes and do not act on them.
 
-The canonical rules (receipts beat observations, no side effects for evidence, when verification
+The canonical rules (scope of receipts, no side effects for evidence, when verification
 is legitimate) live in `$DSH_HOME/AGENTS.md` § "Hand-off actions: opening a page FOR THE USER needs
 no verification" - read it there instead of keeping a second copy.
 
@@ -487,8 +501,8 @@ components instead of a fake `ok`; `/settings` masks secrets and reports `restar
   - **WebUI settings** = `账号菜单 → 设置`: a full-screen dialog overlay (`role=dialog`), the URL
     stays `/`; it is **not** a `/settings` route, so opening that URL never worked (now the engine
     serves index.html for extensionless client routes as a fallback, but the entry is still the menu).
-  - **Native settings** = the top-bar gear → Android `SettingsActivity` (permission centre, plugin
-    centre, engine restart, terminal font).
+  - **Native settings** = the top-bar gear → Android `SettingsActivity` (permission centre,
+    engine restart, terminal font).
 - When the layer is unclear, **ask the user**: "do you mean the WebUI settings (account menu) or the
   gear/native settings?" — then act. Blindly trying layers costs many steps.
 - `dsh-mobile ui` prints this layer map (add `--json` for machine use).
@@ -670,6 +684,9 @@ For duplicate detection, compare page/target + action + verification result, not
 
 ## Android powers: notifications and screen control
 
+For alarms (闹钟) use `POST /alarm/set` directly. For volume use `vol`, for playback use `media`, for sharing use `native share`. These tasks do not require a screen scan. See `docs --section "Native gate commands" DSH-MOBILE`.
+
+
 The documented environment already puts `scr`, `loop`, `notify`, on your PATH; run them directly. They authenticate to the app bridge internally. There is normally no need to hunt for the bridge token, curl port 3083, inspect wrapper scripts, or list `$PREFIX/bin`. If a command really is missing, install it with `pkg install -y <name>` (see Using Termux).
 
 - `notify <message>` — system notification. Call it when a long task finishes, or when you need the user's attention while they are away.
@@ -747,7 +764,7 @@ Never need it (keep working; never ask the user to enable accessibility for them
   `POST /overlay` (progress overlay; it may fall back to an a11y window but does not require it);
 - app/engine control: `GET /status`, `GET /settings`, `GET /apps`, `GET /process`, `GET /diag`,
   `POST /engine/restart`, `/pty/*`,
-  `native status|settings|set`, `dsh-update`;
+  `native status`, `native settings`, `native set`, `dsh-update`, `POST /alarm/set`;
 - our own window: `GET /app-screenshot` (`appshot` / `dsh-mobile appshot`, PixelCopy - no a11y,
   no CDP);
 - memory bookkeeping: `GET /memory/list`, `GET /memory/stats`, `POST /memory/confirm`,
@@ -805,7 +822,7 @@ before deep app work. Quick map:
   shares from other apps (ACTION_SEND) are copied to `$DSH_HOME/inbox/` and prefilled into the
   open conversation's composer; no automatic send.
 - Opening files with other apps: `native open-file <path>` / `native open-folder <path>` /
-  `native share <path>` (or `POST /open/file|folder|share`). Reveal works for `$DSH_HOME` paths
+  `native share <path>` (or `POST /open/file`, `POST /open/folder`, `POST /open/share`). Reveal works for `$DSH_HOME` paths
   too: the app ships a SAF DocumentsProvider (root "DSH Mobile") that the system file manager
   can browse, so private folders are deep-linked in DocumentsUI instead of failing. The WebUI's own "open in app" and
   "reveal in folder" buttons use the same path now, so Android no longer reports "no desktop".
@@ -917,7 +934,7 @@ Rules:
 
 ### 滚动：优先「节点滚」，手势只作兜底（v2.9.43）
 
-长列表（闹钟/设置/聊天记录）**先试节点滚动**，它没有惯性、不会被我们自己的悬浮窗吞、方向语义显式：
+长列表（设置/聊天记录）**先试节点滚动**，它没有惯性、不会被我们自己的悬浮窗吞、方向语义显式：
 
 ```bash
 nal act '{"steps":[{"op":"scroll-node","direction":"forward","count":6}]}'   # forward/backward，等价 down/up
@@ -930,7 +947,7 @@ nal act '{"steps":[{"op":"scroll-node","direction":"forward","count":6}]}'   # f
   （两个方向都可能是 true），用首条内容的变化判断「滚的是不是目标方向」。
 - `POST /scroll-center` 单批 `maxSwipes` 上限 6（回执 `capped:true` + `note`），要更远就再发一次 —
   不要塞 40 进一次调用，会撞 bridge 10s 超时且超时前其实已经滚过。
-- 手势起点落在悬浮窗上会被吞：`/gesture` 回执现在带 `window` 与 `ownOverlay:true`（带 hint）；
+- 手势起点命中悬浮窗不一定被拦截。`/gesture` 回执现在带 `window` 与 `ownOverlay:true`（带 hint）；
   批量动作可加 `{"steps":[...],"hideOverlay":true}`，整批期间悬浮窗不接收触摸（结束后自动复位）。
 
 ### 悬浮窗遮挡与截图（重要）

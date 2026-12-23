@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "app/src/main/assets/docs"
-DEV_ONLY = ["ANDROID-CLI.md", "refactor_guide.md", "code_review.md", "AI_CONTEXT.md"]
+DEV_ONLY = ["ANDROID-CLI.md", "refactor_guide.md", "code_review.md", "AI_CONTEXT.md", "FLASH-1214.md"]
 REPO_ONLY = {"CREDITS.md", "ADB-DEBUG-CHANNEL.md"}
 
 leaked = [n for n in DEV_ONLY if (ASSETS / n).exists()]

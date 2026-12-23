@@ -17,7 +17,7 @@
  *
  * ## 为什么不做成纯内存状态
  * daemon 与主会话是不同的进程；文件标记是最简单可靠的共享方式。
- * 1.5s 缓存避免每一步都碰磁盘（agent/request 钩子每步都跑）。
+ * 1.5s 缓存避免每一步都碰磁盘（step 钩子每步都跑）。
  *
  * ## 安全阀
  * 开关带 **30 分钟 TTL**：超过后自动失效（防止"忘了关"让后续任务全程无思考）。
@@ -32,7 +32,7 @@ import { pathToFileURL } from "node:url";
 
 const name = "android-fast-mode";
 
-/** 需要 tools 服务来注册工具；agent 钩子本身不额外依赖。 */
+/** 需要 tools 服务来注册工具。 */
 const inject = ["tools"];
 
 /**
@@ -73,25 +73,14 @@ const MARKER_NAME = "fast-mode";
 /** 开关自动失效时长：防「开了忘了关」（用户反馈的真实风险）。 */
 const TTL_MS = 30 * 60 * 1000;
 
-/** 钩子里的状态缓存窗口（agent/request 每步都跑，不宜每步 statSync）。 */
+/** 钩子里的状态缓存窗口（step 每步都跑，不宜每步 statSync）。 */
 const CACHE_MS = 1500;
 
 const DESCRIPTION = [
-  "Toggle FAST MODE for accessibility / UI-automation work on this Android device.",
-  "",
-  "WHY: every step of a UI task (read screen -> tap -> verify) otherwise pays a full",
-  "cloud reasoning round trip, while the path is already planned; thinking per",
-  "step only adds seconds. With fast mode ON the engine skips reasoning on each",
-  "step, so multi-step UI work runs several times faster.",
-  "",
-  "WHEN: turn it ON right before a multi-step UI task (anything that will read the",
-  "screen and act repeatedly). Turn it",
-  "OFF as soon as that task is finished. Use \"status\" to check.",
-  "",
-  "IMPORTANT: do NOT leave it on. Coding, writing, analysis and any task that",
-  "benefits from deliberation need thinking. It auto-expires after 30 minutes as a",
-  "safety net.",
-].join("\n");
+  "On official DeepSeek routes, skip reasoning for planned, repetitive Android UI actions.",
+  "Use on before a multi-step UI sequence and off immediately afterwards to restore the configured effort.",
+  "The switch is shared across sessions for up to 30 minutes. Do not enable it for coding or analysis.",
+].join(" ");
 
 /** 工具结果的人类可读渲染（模型与 UI 都会读它） */
 function renderFastMode(v) {
@@ -103,7 +92,7 @@ function renderFastMode(v) {
       (v.autoExpiresInMinutes ? ", auto-expires in " + v.autoExpiresInMinutes + " min" : "") +
       ". Per-step reasoning is skipped — remember to turn it off when the UI task is done.";
   }
-  return "Fast mode is OFF — normal mode (thinking on).";
+  return "Fast mode is OFF — configured reasoning restored.";
 }
 
 /** 读标记：返回 {on, ageMs} —— 超过 TTL 视为已失效并顺手清理。 */
@@ -142,11 +131,12 @@ async function apply(ctx) {
     return cached;
   };
 
-  ctx.on("agent/request", async (payload, next) => {
-    const proposed = await next();
-    if (proposed === void 0) return proposed;
-    if (!isFast()) return proposed;              // 常规模式：一字不改
-    return { ...proposed, reasoningEffort: "off" };
+  ctx.provide("androidFastMode", {
+    forStep(selection) {
+      if (!selection || !["deepseek-official", "deepseek-account"].includes(selection.provider)
+          || !isFast() || selection.reasoningEffort === "off") return undefined;
+      return Object.freeze({ ...selection, reasoningEffort: "off" });
+    },
   });
 
   // ---- 工具：让模型自己开关（比 shell 命令更容易被选中）----
@@ -154,7 +144,7 @@ async function apply(ctx) {
   // 并明确记一条日志，避免"工具没注册却无人知晓"（实测踩坑）。
   const defineTool = await loadDefineTool();
   if (defineTool === void 0) {
-    console.warn("[android-fast-mode] defineTool unavailable — tool NOT registered (hook still active)");
+    console.warn("[android-fast-mode] defineTool unavailable — tool NOT registered (step service still active)");
     return;
   }
   ctx.tools.register(defineTool({
@@ -209,9 +199,11 @@ async function apply(ctx) {
         });
       }
       if (action === "off") {
-        try { fs.unlinkSync(marker); } catch {}
+        try { if (marker) fs.unlinkSync(marker); } catch (error) {
+          if (error.code !== "ENOENT") return Promise.resolve({ ok: false, error: error.message });
+        }
         cached = false; cachedAt = Date.now();
-        return Promise.resolve({ ok: true, fast: false, note: "fast mode OFF — back to normal (thinking on)." });
+        return Promise.resolve({ ok: true, fast: false, note: "fast mode OFF — configured reasoning restored." });
       }
       if (action === "status") {
         const st = readMarker(marker);
